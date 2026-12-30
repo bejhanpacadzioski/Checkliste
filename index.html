@@ -124,9 +124,12 @@ html.dark .checkrow:hover{background:rgba(129,140,248,.07)}
 .cat-inner.drop-target-hover{outline:2px dashed var(--accent);outline-offset:-2px;border-radius:10px;background:rgba(99,102,241,.05)}
 #printArea{display:none}
 @media print{
-  body *{visibility:hidden}
-  #printArea,#printArea *{visibility:visible}
-  #printArea{display:block!important;position:absolute;left:0;top:0;width:100%;padding:0;margin:0}
+  /* visibility:hidden blendet zwar aus, behält aber jede Box im Layout —
+     die Höhe der App hinter dem Druckbereich erzeugte dadurch leere Seiten.
+     display:none nimmt sie wirklich aus dem Fluss. */
+  html,body{height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important}
+  body>*{display:none!important}
+  body>#printArea{display:block!important;position:static!important;width:auto;padding:0;margin:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
   @page{margin:16mm 14mm}
 }
 .pdf-header{border-bottom:2.5px solid #6366f1;padding-bottom:12px;margin-bottom:20px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
@@ -614,8 +617,8 @@ html.dark .checkrow:hover{background:rgba(129,140,248,.07)}
 
 <script>
 /* Version & Build — bei jeder Änderung hochzählen */
-const APP_VERSION="5.0.0";
-const APP_BUILD="21.09.2026, 20:15";
+const APP_VERSION="5.0.1";
+const APP_BUILD="30.12.2026, 11:38";
 const SB_URL="https://hcxqhyswdaycfnxivhnm.supabase.co";
 const SB_KEY="sb_publishable_WwSZT4nIB1hRbDhxF2uZpg_bxnq2BM2";
 let sb,user,orgId,isSuper=false,isAdminOrSuper=false,myProfile=null,actingAs=null,currentTpl=null,currentChecklistId=null,panelDirty=false;

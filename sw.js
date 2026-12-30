@@ -1,4 +1,4 @@
-const VERSION="5.0.0";
+const VERSION="5.0.1";
 const CACHE="checklists-by-bejhan-v"+VERSION;
 const FILES=["./","./index.html","./manifest.json","./icon.svg"];
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)))});
