@@ -213,6 +213,11 @@ html.dark .checkrow:hover{background:rgba(129,140,248,.07)}
 .modal-title{font-size:17px;font-weight:700;margin-bottom:4px}
 .modal-sub{font-size:14px;color:var(--muted);margin-bottom:4px}
 .modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+#modalChoices{display:flex;flex-direction:column;gap:9px;margin-top:14px}
+.choice-btn{display:block;width:100%;text-align:left;background:var(--surface);border:1.5px solid var(--border);border-radius:11px;padding:13px 15px;cursor:pointer;font:inherit;color:var(--text);transition:border-color .15s ease,background .15s ease}
+.choice-btn:hover,.choice-btn:focus-visible{border-color:var(--accent);background:rgba(99,102,241,.07);outline:none}
+.choice-btn b{display:block;font-size:14.5px;font-weight:650;margin-bottom:3px}
+.choice-btn span{display:block;font-size:12.5px;color:var(--muted);line-height:1.4}
 #toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);background:#0f172a;color:#f8fafc;border-radius:12px;padding:11px 20px;font-size:14px;font-weight:600;box-shadow:0 8px 32px rgba(0,0,0,.3);z-index:300;opacity:0;transition:opacity .2s,transform .2s;white-space:nowrap;pointer-events:none}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 #toast.with-action{pointer-events:auto;white-space:normal;max-width:min(92vw,520px)}
@@ -581,8 +586,7 @@ html.dark .checkrow:hover{background:rgba(129,140,248,.07)}
     <div class="detail-hbtns" id="detailHbtns">
       <button class="btn btn-ghost btn-sm" id="detailAddCat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg><span class="btn-label">Kategorie</span></button>
       <button class="btn btn-ghost btn-sm" id="detailSaveTpl" title="Als Vorlage speichern"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-8H5v8M5 3v5h9M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/></svg><span class="btn-label">Als Vorlage</span></button>
-      <button class="btn btn-ghost btn-sm" id="detailExportPdf" title="Als PDF exportieren"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span class="btn-label">PDF</span></button>
-      <button class="btn btn-ghost btn-sm" id="detailExportPdfForm" title="PDF mit Ankreuzfeldern zum Abhaken"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></svg><span class="btn-label">Abhaken</span></button>
+      <button class="btn btn-ghost btn-sm" id="detailExportPdf" title="Als PDF exportieren"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span class="btn-label">PDF Export</span></button>
       <button class="btn btn-ghost btn-sm" id="detailShare" title="Teilen"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg><span class="btn-label">Teilen</span></button>
       <button class="btn btn-ghost btn-sm" id="detailArchive" title="Archivieren"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/></svg><span class="btn-label">Archivieren</span></button>
       <button class="btn btn-danger btn-sm" id="detailDelete" title="Endgültig löschen"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg><span class="btn-label">Löschen</span></button>
@@ -596,6 +600,7 @@ html.dark .checkrow:hover{background:rgba(129,140,248,.07)}
   <div class="modal-box">
     <div class="modal-title" id="modalTitle"></div>
     <div class="modal-sub" id="modalSub"></div>
+    <div id="modalChoices" style="display:none"></div>
     <div class="form-group" id="modalInputWrap" style="display:none"><label id="modalInputLabel">Wert</label><input id="modalInput" type="text"></div>
     <div class="modal-actions">
       <button class="btn btn-ghost btn-sm" id="modalCancel">Abbrechen</button>
@@ -641,8 +646,8 @@ html.dark .checkrow:hover{background:rgba(129,140,248,.07)}
 
 <script>
 /* Version & Build — bei jeder Änderung hochzählen */
-const APP_VERSION="5.2.0";
-const APP_BUILD="30.12.2026, 19:46";
+const APP_VERSION="5.3.0";
+const APP_BUILD="30.12.2026, 19:57";
 const SB_URL="https://hcxqhyswdaycfnxivhnm.supabase.co";
 const SB_KEY="sb_publishable_WwSZT4nIB1hRbDhxF2uZpg_bxnq2BM2";
 let sb,user,orgId,isSuper=false,isAdminOrSuper=false,myProfile=null,actingAs=null,currentTpl=null,currentChecklistId=null,panelDirty=false;
@@ -750,9 +755,62 @@ function escA(s){return String(s).replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
 function fmtD(iso){if(!iso)return"";return new Date(iso).toLocaleDateString("de-CH",{day:"2-digit",month:"2-digit",year:"2-digit"})}
 
 /* Modal */
+/* Auswahl zwischen mehreren Wegen. showModal kann nur OK/Abbrechen;
+   eine Entscheidung zwischen gleichwertigen Möglichkeiten gehört nicht
+   in einen OK-Knopf, weil "Abbrechen" dann die zweite Möglichkeit wäre
+   statt des Abbruchs. */
+function showChoice({title,sub="",options}){
+  return new Promise(r=>{
+    $("modalTitle").textContent=title;
+    $("modalSub").textContent=sub;
+    $("modalInputWrap").style.display="none";
+    $("modalConfirm").style.display="none";
+    const box=$("modalChoices");
+    box.textContent="";box.style.display="";
+    const fertig=v=>{
+      $("modalOverlay").classList.remove("open");
+      box.style.display="none";box.textContent="";
+      $("modalConfirm").style.display="";
+      $("modalCancel").onclick=null;
+      document.removeEventListener("keydown",esc);
+      r(v);
+    };
+    const esc=e=>{if(e.key==="Escape")fertig(null)};
+    options.forEach((o,i)=>{
+      const b=document.createElement("button");
+      b.type="button";b.className="choice-btn";
+      const t=document.createElement("b");t.textContent=o.label;
+      const d=document.createElement("span");d.textContent=o.desc||"";
+      b.append(t,d);
+      b.onclick=()=>fertig(o.value);
+      box.appendChild(b);
+      if(i===0)setTimeout(()=>b.focus(),80);
+    });
+    $("modalCancel").onclick=()=>fertig(null);
+    document.addEventListener("keydown",esc);
+    $("modalOverlay").classList.add("open");
+  })
+}
+
+async function askPdfKind(clId){
+  const art=await showChoice({
+    title:"PDF Export",
+    sub:"Soll sich die Liste im PDF anhaken lassen?",
+    options:[
+      {value:"form",label:"Ja, mit anklickbaren Kästchen",
+       desc:"Die Kästchen lassen sich im PDF selbst anhaken, etwa unterwegs auf dem Handy."},
+      {value:"print",label:"Nein, nur zum Ansehen und Drucken",
+       desc:"Die kompakte zweispaltige Übersicht wie bisher."}
+    ]
+  });
+  if(art==="form")return exportChecklistPdfForm(clId);
+  if(art==="print")return exportChecklistPdf(clId);
+}
+
 function showModal({title,sub="",input=null,danger=false,confirmLabel="OK"}){
   return new Promise(r=>{
     $("modalTitle").textContent=title;$("modalSub").textContent=sub;
+    $("modalChoices").style.display="none";$("modalConfirm").style.display="";
     const w=$("modalInputWrap");
     if(input){w.style.display="";$("modalInputLabel").textContent=input.label||"";$("modalInput").value=input.value||"";$("modalInput").placeholder=input.placeholder||"";setTimeout(()=>$("modalInput").focus(),80)}
     else w.style.display="none";
@@ -769,6 +827,7 @@ function showModal({title,sub="",input=null,danger=false,confirmLabel="OK"}){
 function showSelectModal(title,cur,vals,labels){
   return new Promise(r=>{
     $("modalTitle").textContent=title;$("modalSub").textContent="";
+    $("modalChoices").style.display="none";$("modalConfirm").style.display="";
     const w=$("modalInputWrap");w.style.display="";
     $("modalInputLabel").textContent=title;
     const inp=$("modalInput");inp.style.display="none";
@@ -1287,8 +1346,7 @@ async function loadDetailPanel(id){
   const cl=clR.data;
   $("detailTitle").textContent=cl.title;
   $("detailArchive").onclick=()=>archiveCl(id,true);
-  $("detailExportPdf").onclick=()=>exportChecklistPdf(id);
-  $("detailExportPdfForm").onclick=()=>exportChecklistPdfForm(id);
+  $("detailExportPdf").onclick=()=>askPdfKind(id);
   $("detailDelete").onclick=async()=>{
     const ok=await showModal({title:"Checkliste endgültig löschen?",sub:'"'+cl.title+'" wird unwiderruflich gelöscht — inkl. aller Kategorien und Einträge.',confirmLabel:"Löschen",danger:true});
     if(!ok)return;loading(true,"Lösche…");
