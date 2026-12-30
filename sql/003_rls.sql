@@ -22,6 +22,42 @@ grant all on all tables in schema public to authenticated;
 grant all on all sequences in schema public to authenticated;
 
 -- ------------------------------------------------------------
+-- Altbestand aufraeumen
+--
+-- In der Datenbank liegen Policies aus der Zeit vor diesen
+-- Migrationen, teils unter anderen Namen (z.B. "Users can read
+-- all profiles"). Policies werden mit ODER verknuepft: eine
+-- einzige grosszuegige Altregel wuerde alle folgenden Regeln
+-- wieder aushebeln. Darum werden hier zuerst saemtliche
+-- Policies der verwalteten Tabellen entfernt; unten wird jede
+-- davon neu und restriktiv gesetzt.
+--
+-- Nur Tabellen, fuer die diese Datei anschliessend auch wieder
+-- Policies anlegt. Tabellen wie activity_log oder app_settings
+-- bleiben unberuehrt.
+-- ------------------------------------------------------------
+do $$
+declare
+  r record;
+begin
+  for r in
+    select schemaname, tablename, policyname
+      from pg_policies
+     where schemaname = 'public'
+       and tablename in (
+         'profiles','organizations','organization_members',
+         'checklists','checklist_categories','checklist_items',
+         'checklist_shares','checklist_invites',
+         'templates','template_categories','template_items',
+         'trips','trip_items','trip_item_ratings'
+       )
+  loop
+    execute format('drop policy if exists %I on %I.%I',
+                   r.policyname, r.schemaname, r.tablename);
+  end loop;
+end $$;
+
+-- ------------------------------------------------------------
 -- profiles
 -- ------------------------------------------------------------
 alter table public.profiles enable row level security;
