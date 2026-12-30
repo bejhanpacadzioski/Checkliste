@@ -215,6 +215,14 @@ html.dark .checkrow:hover{background:rgba(129,140,248,.07)}
 .modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
 #toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);background:#0f172a;color:#f8fafc;border-radius:12px;padding:11px 20px;font-size:14px;font-weight:600;box-shadow:0 8px 32px rgba(0,0,0,.3);z-index:300;opacity:0;transition:opacity .2s,transform .2s;white-space:nowrap;pointer-events:none}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.with-action{pointer-events:auto;white-space:normal;max-width:min(92vw,520px)}
+.toast-action{background:none;border:none;color:#a5b4fc;font:inherit;font-weight:700;cursor:pointer;padding:0 0 0 16px;text-decoration:underline;flex-shrink:0}
+.toast-action:hover{color:#c7d2fe}
+#saveAlert{position:fixed;top:0;left:0;right:0;z-index:400;display:none;align-items:center;gap:12px;justify-content:center;flex-wrap:wrap;background:var(--danger);color:#fff;padding:10px 16px;font-size:13.5px;font-weight:600;line-height:1.35;box-shadow:0 2px 14px rgba(0,0,0,.22)}
+#saveAlert.show{display:flex}
+#saveAlert button{background:rgba(255,255,255,.22);border:none;color:#fff;font:inherit;font-weight:600;padding:5px 12px;border-radius:7px;cursor:pointer}
+#saveAlert button:hover{background:rgba(255,255,255,.34)}
+#saveAlert #saveAlertClose{padding:2px 10px;font-size:17px;line-height:1.2}
 #loader{position:fixed;inset:0;background:rgba(15,23,42,.4);z-index:250;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
 #loader.show{opacity:1;pointer-events:all}
 .loader-box{background:var(--surface);border-radius:16px;padding:20px 28px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow-lg);font-weight:600;font-size:15px}
@@ -622,13 +630,18 @@ html.dark .checkrow:hover{background:rgba(129,140,248,.07)}
 </div>
 
 <canvas id="confetti"></canvas>
+<div id="saveAlert" role="alert">
+  <span id="saveAlertText"></span>
+  <button id="saveAlertReload" type="button">Neu laden</button>
+  <button id="saveAlertClose" type="button" aria-label="Meldung schliessen">&times;</button>
+</div>
 <div id="toast"></div>
 <div id="loader"><div class="loader-box"><div class="spinner"></div><span id="loaderText">Lade…</span></div></div>
 
 <script>
 /* Version & Build — bei jeder Änderung hochzählen */
-const APP_VERSION="5.0.3";
-const APP_BUILD="30.12.2026, 18:25";
+const APP_VERSION="5.1.0";
+const APP_BUILD="30.12.2026, 19:31";
 const SB_URL="https://hcxqhyswdaycfnxivhnm.supabase.co";
 const SB_KEY="sb_publishable_WwSZT4nIB1hRbDhxF2uZpg_bxnq2BM2";
 let sb,user,orgId,isSuper=false,isAdminOrSuper=false,myProfile=null,actingAs=null,currentTpl=null,currentChecklistId=null,panelDirty=false;
@@ -637,7 +650,61 @@ const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn};
 const onkey=(id,fn)=>{const e=$(id);if(e)e.onkeydown=fn};
 
 /* Toast */
-function toast(m,d=2400){const e=$("toast");e.textContent=m;e.classList.add("show");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("show"),d)}
+function toast(m,d=2400){const e=$("toast");e.textContent=m;e.classList.remove("with-action");e.classList.add("show");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("show"),d)}
+
+/* Hinweis mit Aktion, z.B. "Gelöscht — Rückgängig". Laenger sichtbar
+   als ein normaler Hinweis, weil hier eine Entscheidung ansteht. */
+function toastAction(text,label,onAction,d=9000){
+  const e=$("toast");
+  e.textContent="";
+  const s=document.createElement("span");s.textContent=text;
+  const b=document.createElement("button");b.className="toast-action";b.type="button";b.textContent=label;
+  const hide=()=>{clearTimeout(e._t);e.classList.remove("show","with-action")};
+  let benutzt=false;
+  b.onclick=async()=>{if(benutzt)return;benutzt=true;hide();try{await onAction()}catch(err){toast("Wiederherstellen fehlgeschlagen")}};
+  e.append(s,b);
+  e.classList.add("show","with-action");
+  clearTimeout(e._t);
+  e._t=setTimeout(hide,d);
+}
+
+/* ---- Schreibfehler sichtbar machen --------------------------------
+   Rund 80 Schreibzugriffe verwarfen bisher ihr Ergebnis. Brach die
+   Verbindung ab oder war die Sitzung abgelaufen, sah die Oberflaeche
+   gespeichert aus und die Aenderung war beim naechsten Laden weg.
+   Statt 80 Aufrufstellen einzeln abzusichern, haengt die Pruefung eine
+   Ebene tiefer: an der fetch-Funktion, ueber die der Supabase-Client
+   jede Anfrage schickt. Damit ist auch alles abgedeckt, was spaeter
+   dazukommt. */
+function showSaveAlert(text){
+  const bar=$("saveAlert");if(!bar)return;
+  const t=$("saveAlertText");if(t)t.textContent=text;
+  bar.classList.add("show");
+}
+function hideSaveAlert(){const bar=$("saveAlert");if(bar)bar.classList.remove("show")}
+function reportWriteFailure(status){
+  let t;
+  if(!navigator.onLine)t="Keine Internetverbindung — deine letzte Änderung wurde nicht gespeichert.";
+  else if(status===401||status===403)t="Sitzung abgelaufen — deine letzte Änderung wurde nicht gespeichert. Bitte melde dich neu an.";
+  else if(status)t="Der Server hat die Änderung abgelehnt (Fehler "+status+"). Sie wurde nicht gespeichert.";
+  else t="Server nicht erreichbar — deine letzte Änderung wurde nicht gespeichert.";
+  showSaveAlert(t);
+}
+function guardedFetch(input,init){
+  let method="GET",url="";
+  try{
+    method=String((init&&init.method)||(input&&input.method)||"GET").toUpperCase();
+    url=String((input&&input.url)||input||"");
+  }catch(_){}
+  const schreibend=(method==="POST"||method==="PATCH"||method==="PUT"||method==="DELETE")&&url.indexOf("/rest/v1/")>=0;
+  const p=fetch(input,init);
+  if(!schreibend)return p;
+  return p.then(res=>{
+    // 409 bedeutet "gibt es schon" und wird an den Aufrufstellen bewusst behandelt
+    if(res&&!res.ok&&res.status!==409)reportWriteFailure(res.status);
+    return res;
+  },err=>{reportWriteFailure(null);throw err});
+}
 /* Loader */
 function loading(v,t="Lade…"){$("loaderText").textContent=t;$("loader").classList.toggle("show",v)}
 /* Escape: alles, was aus der Datenbank kommt, muss vor innerHTML durch escH (Text) oder escA (Attribut) */
@@ -854,7 +921,8 @@ function initTitleEdit(id,cur){
   const save=async()=>{
     const v=e.value.trim();t.classList.remove("editing");e.classList.remove("active");
     if(!v||v===cur)return;
-    await sb.from("checklists").update({title:v,updated_by:user.id}).eq("id",id);
+    const r=await sb.from("checklists").update({title:v,updated_by:user.id}).eq("id",id);
+    if(r&&r.error)return;
     cur=v;t.textContent=v;panelDirty=true;toast("Titel gespeichert");
   };
   e.onblur=save;e.onkeydown=ev=>{if(ev.key==="Enter")save();if(ev.key==="Escape"){t.classList.remove("editing");e.classList.remove("active")}};
@@ -904,7 +972,7 @@ function setActing(id,name){
 }
 
 /* Auth */
-function initClient(){sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}
+function initClient(){sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true},global:{fetch:guardedFetch}})}
 let authMode="login"; // login | signup | forgot | recovery
 const AUTH_ERRORS={
   "Invalid login credentials":"E-Mail oder Passwort ist falsch.",
@@ -1298,8 +1366,8 @@ async function loadDetailPanel(id){
       const save=async()=>{
         const val=inp.value.trim();
         if(val&&val!==cat.title){
-          await sb.from("checklist_categories").update({title:val}).eq("id",cat.id);
-          cat.title=val;ht.textContent=val;panelDirty=true;toast("Umbenannt");
+          const r=await sb.from("checklist_categories").update({title:val}).eq("id",cat.id);
+          if(!(r&&r.error)){cat.title=val;ht.textContent=val;panelDirty=true;toast("Umbenannt")}
         }
         inp.remove();ht.style.display="";editCatBtn.style.display="";
       };
@@ -1309,9 +1377,24 @@ async function loadDetailPanel(id){
     hd2.onclick=async()=>{
       const ok=await showModal({title:"Kategorie löschen?",sub:'"'+cat.title+'" und alle Einträge werden gelöscht.',confirmLabel:"Löschen",danger:true});
       if(!ok)return;loading(true,"Lösche…");
-      await sb.from("checklist_items").delete().eq("category_id",cat.id);
-      await sb.from("checklist_categories").delete().eq("id",cat.id);
-      loading(false);toast("Gelöscht");panelDirty=true;loadDetailPanel(id);
+      // Vor dem Loeschen sichern, sonst gibt es nichts zurueckzuholen:
+      // die Eintraege haengen an der Kategorie und verschwinden mit ihr.
+      const sicherungCat=Object.assign({},cat);
+      const its=await sb.from("checklist_items").select("*").eq("category_id",cat.id);
+      const sicherungItems=(its&&its.data)||[];
+      const d1=await sb.from("checklist_items").delete().eq("category_id",cat.id);
+      const d2=await sb.from("checklist_categories").delete().eq("id",cat.id);
+      loading(false);panelDirty=true;loadDetailPanel(id);
+      if((d1&&d1.error)||(d2&&d2.error))return;
+      const was=sicherungItems.length
+        ? "Kategorie und "+sicherungItems.length+(sicherungItems.length===1?" Eintrag":" Einträge")+" gelöscht"
+        : "Kategorie gelöscht";
+      toastAction(was,"Rückgängig",async()=>{
+        loading(true,"Stelle wieder her…");
+        const c=await sb.from("checklist_categories").insert(sicherungCat);
+        if(!(c&&c.error)&&sicherungItems.length)await sb.from("checklist_items").insert(sicherungItems);
+        loading(false);panelDirty=true;loadDetailPanel(id);
+      });
     };
     hd.append(hnd,ht,editCatBtn,hd2);blk.appendChild(hd);
     const inn=q("div");inn.className="cat-inner";inn.dataset.catId=cat.id;
@@ -1355,8 +1438,8 @@ function makeRow(it,container,refreshProg,clId){
     const save=async()=>{
       const val=inp.value.trim();
       if(val&&val!==it.title){
-        await sb.from("checklist_items").update({title:val}).eq("id",it.id);
-        it.title=val;lb.textContent=val;panelDirty=true;toast("Umbenannt");
+        const r=await sb.from("checklist_items").update({title:val}).eq("id",it.id);
+        if(!(r&&r.error)){it.title=val;lb.textContent=val;panelDirty=true;toast("Umbenannt")}
       }
       inp.remove();lb.style.display="";editBtn.style.display="";
     };
@@ -1365,13 +1448,30 @@ function makeRow(it,container,refreshProg,clId){
   const del=q("button");del.className="item-del";del.innerHTML="×";del.title="Löschen";
   del.onclick=async e=>{
     e.stopPropagation();
-    const ok=await showModal({title:"Eintrag löschen?",sub:'"'+it.title+'"',confirmLabel:"Löschen",danger:true});
-    if(!ok)return;loading(true,"Lösche…");await sb.from("checklist_items").delete().eq("id",it.id);loading(false);
+    // Statt einer Rueckfrage vor dem Loeschen gibt es ein Rueckgaengig danach:
+    // ein Griff weniger im Alltag, und der Fehlgriff bleibt behebbar.
+    const sicherung=Object.assign({},it);
+    const r=await sb.from("checklist_items").delete().eq("id",it.id);
+    if(r&&r.error)return;              // Hinweis kommt vom Schreibwaechter
     panelDirty=true;row.remove();refreshProg();
+    toastAction("„"+it.title+"“ gelöscht","Rückgängig",async()=>{
+      const ins=await sb.from("checklist_items").insert(sicherung);
+      if(ins&&ins.error)return;        // dito
+      panelDirty=true;
+      if(clId)loadDetailPanel(clId);
+    });
   };
   cb.onchange=async()=>{
-    lb.classList.toggle("done",cb.checked);
-    await sb.from("checklist_items").update({is_checked:cb.checked,checked_at:cb.checked?new Date().toISOString():null,checked_by:cb.checked?user.id:null}).eq("id",it.id);
+    const neu=cb.checked;
+    lb.classList.toggle("done",neu);
+    const r=await sb.from("checklist_items").update({is_checked:neu,checked_at:neu?new Date().toISOString():null,checked_by:neu?user.id:null}).eq("id",it.id);
+    if(r&&r.error){
+      // Haette sonst als gesetzt dagestanden, ohne je gespeichert zu sein.
+      // Den Hinweis zeigt der Schreibwaechter, hier wird nur die Anzeige zurueckgenommen.
+      cb.checked=!neu;lb.classList.toggle("done",!neu);
+      return;
+    }
+    it.is_checked=neu;
     panelDirty=true;refreshProg();
   };
   row.append(hnd,cb,lb,editBtn,del);
@@ -3027,6 +3127,8 @@ document.addEventListener("DOMContentLoaded",()=>{
   on("forgotBtn",()=>setAuthMode("forgot"));
   on("logoutBtn",doLogout);on("logoutBtnDesktop",doLogout);
   on("darkToggle",toggleDark);on("darkToggleDesktop",toggleDark);
+  on("saveAlertClose",hideSaveAlert);
+  on("saveAlertReload",()=>location.reload());
   on("menuBtn",openSidebar);on("sidebarBackdrop",closeSidebar);
   on("stopActing",()=>setActing(null,""));
   on("bCheck",()=>show("Check"));on("bTpl",()=>show("Tpl"));on("bTrips",()=>show("Trips"));on("bHome",()=>show("Home"));
