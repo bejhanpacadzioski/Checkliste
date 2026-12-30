@@ -1,7 +1,7 @@
 {
   "name": "Checklists by Bejhan",
   "short_name": "Checklists",
-  "version": "5.0.3",
+  "version": "5.1.0",
   "description": "Checklisten, Vorlagen und Reiseplanung - gemeinsam nutzbar.",
   "start_url": "./index.html",
   "display": "standalone",
