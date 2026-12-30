@@ -11,21 +11,27 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="vendor/supabase.js"></script>
 <style>
-:root{--bg:#f1f5f9;--surface:#fff;--border:#e2e8f0;--text:#0f172a;--muted:#64748b;--accent:#6366f1;--accent2:#818cf8;--danger:#ef4444;--success:#22c55e;--sidebar-w:240px;--r:16px;--shadow:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.06);--shadow-lg:0 8px 32px rgba(0,0,0,.14)}
-html.dark{--bg:#0f172a;--surface:#1e293b;--border:#334155;--text:#f1f5f9;--muted:#94a3b8}
+:root{--bg:#f6f7f9;--surface:#fff;--border:#e6e8ec;--text:#0f172a;--muted:#64748b;--accent:#6366f1;--accent2:#818cf8;--danger:#ef4444;--success:#22c55e;--warning:#f59e0b;--sidebar-w:240px;--r:14px;--shadow:0 1px 2px rgba(15,23,42,.05),0 2px 10px rgba(15,23,42,.05);--shadow-lg:0 16px 40px -14px rgba(15,23,42,.24),0 4px 10px -4px rgba(15,23,42,.08)}
+html.dark{--bg:#0b1220;--surface:#151e30;--border:#26324a;--text:#f1f5f9;--muted:#93a0b7}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5;overflow-x:hidden}
+*{scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px}
+*::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.55;overflow-x:hidden;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 html{overflow-x:hidden}
 #shell{display:flex;min-height:100dvh}
-#sidebar{width:var(--sidebar-w);flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100dvh;overflow-y:auto;padding:20px 12px;transition:transform .25s ease}
+#sidebar{width:var(--sidebar-w);flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100dvh;overflow-y:auto;padding:18px 12px;transition:transform .25s ease}
 .sidebar-logo{display:flex;align-items:center;gap:10px;padding:0 8px 20px;border-bottom:1px solid var(--border);margin-bottom:16px}
 .sidebar-logo svg{width:28px;height:28px;flex-shrink:0}
 .lname{font-weight:700;font-size:15px;letter-spacing:-.3px}
 .lsub{font-size:11px;color:var(--muted);font-weight:400;display:block}
 nav.snav{flex:1;display:flex;flex-direction:column;gap:4px}
-.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;font-size:14px;font-weight:500;color:var(--muted);cursor:pointer;border:none;background:none;width:100%;text-align:left;transition:background .15s,color .15s;font-family:inherit}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;font-size:14px;font-weight:500;color:var(--muted);cursor:pointer;border:none;background:none;width:100%;text-align:left;transition:background .15s,color .15s;font-family:inherit}
 .nav-item:hover{background:var(--bg);color:var(--text)}
-.nav-item.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+.nav-item.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 4px 12px -4px rgba(99,102,241,.55)}
 .nav-item svg{width:18px;height:18px;flex-shrink:0}
 .nav-item.hidden{display:none}
 .suser{border-top:1px solid var(--border);padding-top:14px;margin-top:8px;font-size:13px;color:var(--muted)}
@@ -39,15 +45,15 @@ nav.snav{flex:1;display:flex;flex-direction:column;gap:4px}
 #topbar .logo-text{font-weight:700;font-size:16px;flex:1}
 #menuBtn{background:none;border:none;cursor:pointer;color:var(--text);padding:4px;display:flex;flex-shrink:0}
 .topbar-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
-.icon-btn{background:none;border:1px solid var(--border);border-radius:8px;padding:7px;cursor:pointer;color:var(--muted);display:flex;align-items:center;transition:background .15s,color .15s}
-.icon-btn:hover{background:var(--bg);color:var(--text)}
-.page-header{padding:24px 24px 0;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.page-title{font-size:22px;font-weight:700;letter-spacing:-.4px}
-.page-sub{font-size:14px;color:var(--muted);margin-top:2px}
-#content{padding:20px 24px 32px;flex:1}
-.cl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px;margin-top:18px}
-.cl-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);padding:16px 18px;cursor:pointer;transition:box-shadow .18s,transform .18s,border-color .18s;display:flex;gap:14px;align-items:flex-start;min-width:0;max-width:100%}
-.cl-card:hover{box-shadow:var(--shadow-lg);transform:translateY(-2px);border-color:var(--accent)}
+.icon-btn{background:none;border:1px solid var(--border);border-radius:9px;padding:7px;cursor:pointer;color:var(--muted);display:flex;align-items:center;transition:background .15s,color .15s,border-color .15s}
+.icon-btn:hover{background:var(--bg);color:var(--text);border-color:var(--muted)}
+.page-header{padding:24px 26px 0;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.page-title{font-size:23px;font-weight:800;letter-spacing:-.5px}
+.page-sub{font-size:14px;color:var(--muted);margin-top:3px}
+#content{padding:22px 26px 34px;flex:1}
+.cl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:16px;margin-top:20px}
+.cl-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);padding:18px 20px;cursor:pointer;transition:box-shadow .2s ease,transform .2s ease,border-color .2s ease;display:flex;gap:14px;align-items:flex-start;min-width:0;max-width:100%}
+.cl-card:hover{box-shadow:var(--shadow-lg);transform:translateY(-3px);border-color:var(--accent2)}
 .cl-card.done-card{border-color:rgba(34,197,94,.4)}
 .cl-ring{flex-shrink:0;width:52px;height:52px}
 .cl-body{flex:1;min-width:0}
@@ -93,8 +99,10 @@ nav.snav{flex:1;display:flex;flex-direction:column;gap:4px}
 .cat-header:hover .cat-del-btn{color:var(--muted)}
 .cat-del-btn:hover{color:var(--danger)!important}
 .cat-inner{background:var(--bg);border-radius:12px;overflow:hidden}
-.checkrow{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--border);user-select:none;-webkit-user-select:none}
+.checkrow{display:flex;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid var(--border);user-select:none;-webkit-user-select:none;transition:background .12s ease}
 .checkrow:first-child{border-top:none}
+.checkrow:hover{background:rgba(99,102,241,.045)}
+html.dark .checkrow:hover{background:rgba(129,140,248,.07)}
 .checkrow input[type=checkbox]{width:20px;height:20px;flex-shrink:0;cursor:pointer;accent-color:var(--accent)}
 .checkrow label{cursor:pointer;flex:1;font-size:14px;transition:color .15s;word-break:break-word}
 .edit-inline-btn{background:none;border:none;cursor:pointer;color:var(--muted);opacity:.45;padding:4px 6px;display:flex;align-items:center;flex-shrink:0;transition:opacity .15s,color .15s;border-radius:6px}
@@ -116,9 +124,12 @@ nav.snav{flex:1;display:flex;flex-direction:column;gap:4px}
 .cat-inner.drop-target-hover{outline:2px dashed var(--accent);outline-offset:-2px;border-radius:10px;background:rgba(99,102,241,.05)}
 #printArea{display:none}
 @media print{
-  body *{visibility:hidden}
-  #printArea,#printArea *{visibility:visible}
-  #printArea{display:block!important;position:absolute;left:0;top:0;width:100%;padding:0;margin:0}
+  /* visibility:hidden blendet zwar aus, behält aber jede Box im Layout —
+     die Höhe der App hinter dem Druckbereich erzeugte dadurch leere Seiten.
+     display:none nimmt sie wirklich aus dem Fluss. */
+  html,body{height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important}
+  body>*{display:none!important}
+  body>#printArea{display:block!important;position:static!important;width:auto;padding:0;margin:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
   @page{margin:16mm 14mm}
 }
 .pdf-header{border-bottom:2.5px solid #6366f1;padding-bottom:12px;margin-bottom:20px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
@@ -171,23 +182,23 @@ nav.snav{flex:1;display:flex;flex-direction:column;gap:4px}
 .user-info .uname-u{font-weight:600;font-size:14px;word-break:break-word}
 .user-info .uemail-u{font-size:12px;color:var(--muted);word-break:break-all}
 .user-actions{display:flex;gap:6px;flex-wrap:wrap;width:100%;padding-left:46px}
-.btn{display:inline-flex;align-items:center;gap:6px;border:none;border-radius:10px;padding:9px 16px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;transition:opacity .15s,transform .1s}
+.btn{display:inline-flex;align-items:center;gap:6px;border:none;border-radius:10px;padding:9px 16px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;transition:opacity .15s,transform .1s,box-shadow .15s}
 .btn:active{transform:scale(.97)}
 .btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
-.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
-.btn-primary:hover:not(:disabled){opacity:.9}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 2px 8px -2px rgba(99,102,241,.5)}
+.btn-primary:hover:not(:disabled){box-shadow:0 4px 14px -2px rgba(99,102,241,.6);opacity:.96}
 .btn-ghost{background:none;border:1px solid var(--border);color:var(--text)}
-.btn-ghost:hover{background:var(--bg)}
-.btn-danger{background:#fef2f2;border:1px solid #fca5a5;color:var(--danger)}
-.btn-danger:hover{background:#fee2e2}
+.btn-ghost:hover{background:var(--bg);border-color:var(--muted)}
+.btn-danger{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.35);color:var(--danger)}
+.btn-danger:hover{background:rgba(239,68,68,.14)}
 .btn-sm{padding:6px 12px;font-size:13px;border-radius:8px}
 .form-group{margin-bottom:14px}
 .form-group label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px}
 .form-group input,.form-group select{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font-size:14px;font-family:inherit;outline:none;transition:border-color .15s,box-shadow .15s}
-.form-group input:focus,.form-group select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,.12)}
+.form-group input:focus,.form-group select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,.15)}
 #modalOverlay{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:300;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;pointer-events:none;transition:opacity .2s ease}
 #modalOverlay.open{opacity:1;pointer-events:all}
-.modal-box{background:var(--surface);border-radius:16px;box-shadow:var(--shadow-lg);padding:16px;width:100%;max-width:480px;max-height:82dvh;overflow-y:auto;transform:scale(.95) translateY(10px);transition:transform .22s ease}
+.modal-box{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow-lg);padding:18px;width:100%;max-width:480px;max-height:82dvh;overflow-y:auto;transform:scale(.96) translateY(8px);transition:transform .22s cubic-bezier(.4,0,.2,1)}
 #modalOverlay.open .modal-box{transform:scale(1) translateY(0)}
 .modal-title{font-size:17px;font-weight:700;margin-bottom:4px}
 .modal-sub{font-size:14px;color:var(--muted);margin-bottom:4px}
@@ -199,17 +210,24 @@ nav.snav{flex:1;display:flex;flex-direction:column;gap:4px}
 .loader-box{background:var(--surface);border-radius:16px;padding:20px 28px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow-lg);font-weight:600;font-size:15px}
 .spinner{width:22px;height:22px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
 @keyframes spin{to{transform:rotate(360deg)}}
-#loginScreen{display:none;min-height:100dvh;align-items:center;justify-content:center;background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);padding:20px}
+#loginScreen{display:none;min-height:100dvh;align-items:center;justify-content:center;background:radial-gradient(circle at 18% 20%,rgba(99,102,241,.28),transparent 45%),radial-gradient(circle at 82% 78%,rgba(129,140,248,.22),transparent 45%),linear-gradient(160deg,#0b1120 0%,#161f32 100%);padding:20px}
 #loginScreen.show{display:flex}
-.login-box{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:24px;padding:36px 32px;width:100%;max-width:380px;backdrop-filter:blur(20px)}
+.login-box{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:36px 32px;width:100%;max-width:380px;backdrop-filter:blur(24px) saturate(1.3);box-shadow:0 24px 60px -20px rgba(0,0,0,.55)}
 .login-logo{margin-bottom:28px;text-align:center}
 .login-logo h1{font-size:22px;font-weight:700;color:#f1f5f9;letter-spacing:-.4px;margin-top:10px}
 .login-logo p{font-size:13px;color:#94a3b8;margin-top:4px}
 .login-box .form-group label{color:#94a3b8}
 .login-box .form-group input{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1);color:#f1f5f9}
 .login-box .form-group input:focus{border-color:var(--accent);background:rgba(255,255,255,.08)}
-#loginBtn{width:100%;padding:12px;font-size:15px;margin-top:4px;border-radius:12px}
+#loginBtn{width:100%;padding:12px;font-size:15px;margin-top:4px;border-radius:12px;justify-content:center}
 #loginMsg{text-align:center;font-size:13px;color:#ef4444;margin-top:10px;min-height:18px}
+#loginMsg.ok{color:#4ade80}
+.auth-tabs{display:flex;gap:4px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:4px;margin-bottom:20px}
+.auth-tab{flex:1;background:none;border:none;border-radius:9px;padding:9px 6px;font-size:13px;font-weight:600;color:#94a3b8;cursor:pointer;font-family:inherit;transition:background .18s,color .18s}
+.auth-tab.active{background:rgba(255,255,255,.13);color:#f1f5f9}
+.link-btn{background:none;border:none;color:#94a3b8;font-size:13px;font-family:inherit;cursor:pointer;padding:10px 8px;width:100%;text-align:center;text-decoration:underline;text-underline-offset:3px}
+.link-btn:hover{color:#f1f5f9}
+#loginVersion{text-align:center;font-size:11px;color:#64748b;margin-top:14px}
 .empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;text-align:center}
 .empty-icon{font-size:48px;margin-bottom:14px;opacity:.5}
 .empty-title{font-size:16px;font-weight:600;margin-bottom:6px}
@@ -250,8 +268,8 @@ nav.snav{flex:1;display:flex;flex-direction:column;gap:4px}
   .detail-hbtns .btn-sm{padding:7px 12px;border-radius:9px;font-size:12px;flex:0 0 auto;white-space:nowrap}
   @media(hover:none){.item-del{opacity:.4}}
 }
-.trip-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);padding:18px 20px;cursor:pointer;transition:box-shadow .18s,transform .18s,border-color .18s;margin-bottom:14px}
-.trip-card:hover{box-shadow:var(--shadow-lg);transform:translateY(-2px);border-color:var(--accent)}
+.trip-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);padding:18px 20px;cursor:pointer;transition:box-shadow .2s ease,transform .2s ease,border-color .2s ease;margin-bottom:14px}
+.trip-card:hover{box-shadow:var(--shadow-lg);transform:translateY(-3px);border-color:var(--accent2)}
 .trip-title{font-size:17px;font-weight:700;margin-bottom:4px}
 .trip-meta{font-size:13px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px}
 .trip-cats{display:flex;gap:6px;flex-wrap:wrap}
@@ -276,6 +294,31 @@ nav.snav{flex:1;display:flex;flex-direction:column;gap:4px}
 .star-select{display:flex;gap:4px;margin:8px 0}
 .star-select button{background:none;border:none;cursor:pointer;font-size:28px;padding:2px;transition:transform .1s;line-height:1}
 .star-select button:hover{transform:scale(1.2)}
+/* Einstellungen */
+.settings-h{font-size:15px;font-weight:700;margin-bottom:14px}
+.setting-row{display:flex;align-items:center;gap:14px;padding:13px 0;border-top:1px solid var(--border)}
+.setting-row:first-of-type{border-top:none}
+.setting-title{font-size:14px;font-weight:600}
+.setting-sub{font-size:12.5px;color:var(--muted)}
+.switch{flex-shrink:0;margin-left:auto;width:46px;height:27px;border-radius:99px;border:none;background:var(--border);cursor:pointer;padding:3px;transition:background .2s;display:flex;align-items:center}
+.switch span{width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.switch.on{background:var(--accent)}
+.switch.on span{transform:translateX(19px)}
+/* Onboarding */
+.ob-hero{background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:var(--r);padding:26px 24px;color:#fff;margin-bottom:20px}
+.ob-hero h2{font-size:21px;font-weight:800;letter-spacing:-.4px;margin-bottom:6px}
+.ob-hero p{font-size:14px;opacity:.92;max-width:52ch}
+.ob-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:12px;margin-bottom:18px}
+.ob-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;cursor:pointer;text-align:left;font-family:inherit;transition:border-color .18s,transform .18s,box-shadow .18s}
+.ob-card:hover{border-color:var(--accent2);transform:translateY(-2px);box-shadow:var(--shadow)}
+.ob-card .ob-icon{font-size:26px;display:block;margin-bottom:8px}
+.ob-card .ob-name{display:block;font-size:14px;font-weight:700;color:var(--text)}
+.ob-card .ob-sub{display:block;font-size:12px;color:var(--muted);margin-top:3px;line-height:1.45}
+/* Suche */
+.search-wrap{position:relative;flex:1;min-width:180px;max-width:340px}
+.search-wrap svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.search-input{width:100%;padding:9px 12px 9px 34px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-size:14px;font-family:inherit;outline:none;transition:border-color .15s,box-shadow .15s}
+.search-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,.15)}
 </style>
 </head>
 <body>
@@ -284,12 +327,20 @@ nav.snav{flex:1;display:flex;flex-direction:column;gap:4px}
   <div class="login-box">
     <div class="login-logo">
       <svg viewBox="0 0 44 44" fill="none" style="width:44px;height:44px"><rect width="44" height="44" rx="12" fill="url(#llg)"/><path d="M14 22h6m0 0 4-6 4 6M20 22v6" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><defs><linearGradient id="llg" x1="0" y1="0" x2="44" y2="44"><stop stop-color="#6366f1"/><stop offset="1" stop-color="#818cf8"/></linearGradient></defs></svg>
-      <h1>Checklists</h1><p>by Bejhan · Anmelden</p>
+      <h1>Checklists</h1><p id="loginSubtitle">by Bejhan</p>
     </div>
-    <div class="form-group"><label>E-Mail</label><input id="loginEmail" type="email" autocomplete="email" placeholder="name@domain.ch"></div>
-    <div class="form-group"><label>Passwort</label><input id="loginPw" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+    <div class="auth-tabs" id="authTabs">
+      <button class="auth-tab active" id="tabLogin">Anmelden</button>
+      <button class="auth-tab" id="tabSignup">Registrieren</button>
+    </div>
+    <div class="form-group" id="fgSignupName" style="display:none"><label>Name</label><input id="signupName" type="text" autocomplete="name" placeholder="Vor- und Nachname"></div>
+    <div class="form-group" id="fgEmail"><label>E-Mail</label><input id="loginEmail" type="email" autocomplete="email" placeholder="name@domain.ch"></div>
+    <div class="form-group" id="fgPw"><label id="pwLabel">Passwort</label><input id="loginPw" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+    <div class="form-group" id="fgPw2" style="display:none"><label>Passwort bestätigen</label><input id="loginPw2" type="password" autocomplete="new-password" placeholder="Wiederholen"></div>
     <button class="btn btn-primary" id="loginBtn">Anmelden</button>
+    <button class="link-btn" id="forgotBtn">Passwort vergessen?</button>
     <p id="loginMsg"></p>
+    <div id="loginVersion"></div>
   </div>
 </div>
 
@@ -313,9 +364,9 @@ nav.snav{flex:1;display:flex;flex-direction:column;gap:4px}
       <div class="nav-group-label">Checklisten</div>
       <button class="nav-item active" id="bCheck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M9 12l2 2 4-4"/></svg>Checklisten</button>
       <button class="nav-item" id="bTpl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>Vorlagen</button>
-      <div class="nav-group-label" style="margin-top:10px">Reisen</div>
+      <div class="nav-group-label" id="navTripsLabel" style="margin-top:10px">Reisen</div>
       <button class="nav-item" id="bTrips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>Reisen</button>
-      <button class="nav-item hidden" id="bAdmin" style="margin-top:10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11l1.5 1.5L21 9"/></svg>Admin</button>
+      <button class="nav-item" id="bSettings" style="margin-top:10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Einstellungen</button>
     </nav>
     <div class="suser">
       <span class="uname" id="sUserName">—</span>
@@ -323,7 +374,7 @@ nav.snav{flex:1;display:flex;flex-direction:column;gap:4px}
       <button id="changePwBtn" style="width:100%;margin-top:10px;background:none;border:1px solid var(--border);border-radius:8px;padding:7px;font-size:13px;color:var(--muted);cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:6px">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Passwort ändern
       </button>
-      <div style="text-align:center;margin-top:12px;font-size:11px;color:var(--muted);opacity:.6">Checklists v4.11 · Stand 09.08.2026, 22:50</div>
+      <div id="versionLine" style="text-align:center;margin-top:12px;font-size:11px;color:var(--muted);opacity:.6"></div>
     </div>
   </aside>
 
@@ -366,7 +417,16 @@ nav.snav{flex:1;display:flex;flex-direction:column;gap:4px}
             <select id="checkUserSelect" style="flex:1;min-width:180px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font-size:14px;font-family:inherit;outline:none"></select>
           </div>
         </div>
+        <div id="clSearchRow" style="display:flex;gap:12px;align-items:center;margin-top:14px;padding:0 26px;flex-wrap:wrap">
+          <div class="search-wrap">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+            <input class="search-input" id="clSearch" type="search" placeholder="Checklisten durchsuchen…" autocomplete="off">
+          </div>
+        </div>
         <div id="checkList" style="margin-top:14px"></div>
+        <div id="clMoreWrap" style="display:none;justify-content:center;padding:4px 26px 10px">
+          <button class="btn btn-ghost btn-sm" id="clMoreBtn">Mehr laden</button>
+        </div>
         <div id="archivedClSection" style="display:none;margin-top:24px;padding:0 24px">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
             <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);flex:1">Archivierte Checklisten</span>
@@ -408,8 +468,49 @@ nav.snav{flex:1;display:flex;flex-direction:column;gap:4px}
         </div>
         <div id="tripsList" style="margin-top:18px"></div>
       </div>
+      <!-- Einstellungen -->
+      <div id="vSettings" style="display:none">
+        <div class="page-header"><div><h1 class="page-title">Einstellungen</h1><p class="page-sub">Konto, Darstellung und Funktionen</p></div></div>
+        <div style="margin-top:18px;display:flex;flex-direction:column;gap:16px;max-width:680px">
+          <div class="editor-card">
+            <h3 class="settings-h">Konto</h3>
+            <div class="form-group"><label>Anzeigename</label><input id="setDisplayName" type="text" placeholder="Dein Name"></div>
+            <div class="form-group"><label>E-Mail</label><input id="setEmail" type="email" disabled></div>
+            <div id="setProfileMsg" style="font-size:13px;min-height:18px;margin-bottom:8px"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn btn-primary btn-sm" id="setSaveProfile">Speichern</button>
+              <button class="btn btn-ghost btn-sm" id="setChangePw">Passwort ändern</button>
+            </div>
+          </div>
+          <div class="editor-card">
+            <h3 class="settings-h">Darstellung &amp; Funktionen</h3>
+            <div class="setting-row">
+              <div><div class="setting-title">Dark Mode</div><div class="setting-sub">Dunkles Farbschema verwenden</div></div>
+              <button class="switch" id="swDark" role="switch" aria-label="Dark Mode"><span></span></button>
+            </div>
+            <div class="setting-row">
+              <div><div class="setting-title">Reiseplanung</div><div class="setting-sub">Reisen-Bereich in der Navigation anzeigen</div></div>
+              <button class="switch" id="swTrips" role="switch" aria-label="Reiseplanung"><span></span></button>
+            </div>
+          </div>
+          <div class="editor-card" id="setAdminCard" style="display:none">
+            <h3 class="settings-h">Administration</h3>
+            <p class="setting-sub" style="margin-bottom:14px">Benutzer und Inhalte deiner Organisation verwalten.</p>
+            <button class="btn btn-ghost btn-sm" id="setOpenAdmin">Admin-Bereich öffnen</button>
+          </div>
+          <div class="editor-card">
+            <h3 class="settings-h">Über die App</h3>
+            <div id="settingsVersion" class="setting-sub"></div>
+            <button class="btn btn-ghost btn-sm" id="setLogout" style="margin-top:14px">Abmelden</button>
+          </div>
+        </div>
+      </div>
+
       <div id="vAdmin" style="display:none">
-        <div class="page-header"><div><h1 class="page-title">Admin</h1><p class="page-sub">Benutzer &amp; Inhalte verwalten</p></div></div>
+        <div class="page-header">
+          <div><h1 class="page-title">Admin</h1><p class="page-sub">Benutzer &amp; Inhalte verwalten</p></div>
+          <button class="btn btn-ghost btn-sm" id="adminBack"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>Einstellungen</button>
+        </div>
         <div style="margin-top:18px;display:flex;flex-direction:column;gap:16px">
           <div class="editor-card">
             <h3 style="font-size:15px;font-weight:700;margin-bottom:4px">Neuer Benutzer</h3>
@@ -444,7 +545,7 @@ nav.snav{flex:1;display:flex;flex-direction:column;gap:4px}
     <button class="bnav-item" id="bbHome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Home</button>
     <button class="bnav-item" id="bbCheckGrp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M9 12l2 2 4-4"/></svg>Checklisten</button>
     <button class="bnav-item" id="bbTripsGrp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>Reisen</button>
-    <button class="bnav-item hidden" id="bbAdminGrp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11l1.5 1.5L21 9"/></svg>Admin</button>
+    <button class="bnav-item" id="bbSettings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Mehr</button>
     </div>
   </nav>
 </div>
@@ -515,9 +616,12 @@ nav.snav{flex:1;display:flex;flex-direction:column;gap:4px}
 <div id="loader"><div class="loader-box"><div class="spinner"></div><span id="loaderText">Lade…</span></div></div>
 
 <script>
+/* Version & Build — bei jeder Änderung hochzählen */
+const APP_VERSION="5.0.1";
+const APP_BUILD="30.12.2026, 17:04";
 const SB_URL="https://hcxqhyswdaycfnxivhnm.supabase.co";
 const SB_KEY="sb_publishable_WwSZT4nIB1hRbDhxF2uZpg_bxnq2BM2";
-let sb,user,orgId,isSuper=false,actingAs=null,currentTpl=null,currentChecklistId=null,panelDirty=false;
+let sb,user,orgId,isSuper=false,isAdminOrSuper=false,myProfile=null,actingAs=null,currentTpl=null,currentChecklistId=null,panelDirty=false;
 const $=id=>document.getElementById(id),q=t=>document.createElement(t);
 const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn};
 const onkey=(id,fn)=>{const e=$(id);if(e)e.onkeydown=fn};
@@ -596,7 +700,12 @@ function celebrate(){
 const MOON='<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
 const SUN='<circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>';
 function applyDark(v){document.documentElement.classList.toggle("dark",!!v);[$("darkIcon"),$("darkIconDesktop")].forEach(el=>{if(el)el.innerHTML=v?SUN:MOON})}
-async function toggleDark(){const d=document.documentElement.classList.contains("dark");applyDark(!d);await sb.from("profiles").update({dark_mode:!d}).eq("id",user.id)}
+async function toggleDark(){
+  const d=document.documentElement.classList.contains("dark");
+  applyDark(!d);setSwitch("swDark",!d);
+  if(myProfile)myProfile.dark_mode=!d;
+  await sb.from("profiles").update({dark_mode:!d}).eq("id",user.id);
+}
 
 /* Nav */
 let _currentView=localStorage.getItem("lastView")||"Home";
@@ -605,17 +714,18 @@ function show(v,skipHistory=false){
     history.pushState({view:_currentView},"","#"+_currentView.toLowerCase());
   }
   _currentView=v;try{localStorage.setItem("lastView",v)}catch(_){}
-  ["Home","Check","Tpl","Trips","Admin"].forEach(x=>{
+  ["Home","Check","Tpl","Trips","Settings","Admin"].forEach(x=>{
     $("v"+x).style.display=x===v?"":"none";
     $("b"+x)?.classList.toggle("active",x===v);
   });
   // Bottom nav: main groups + subnav
-  const grpOf={Home:"Home",Check:"Checklisten",Tpl:"Checklisten",Trips:"Reisen",Admin:"Admin"};
+  const grpOf={Home:"Home",Check:"Checklisten",Tpl:"Checklisten",Trips:"Reisen",Settings:"Mehr",Admin:"Mehr"};
   const grp=grpOf[v]||"Home";
   $("bbHome")?.classList.toggle("active",grp==="Home");
   $("bbCheckGrp")?.classList.toggle("active",grp==="Checklisten");
   $("bbTripsGrp")?.classList.toggle("active",grp==="Reisen");
-  $("bbAdminGrp")?.classList.toggle("active",grp==="Admin");
+  $("bbSettings")?.classList.toggle("active",grp==="Mehr");
+  $("bSettings")?.classList.toggle("active",v==="Settings"||v==="Admin");
   // Subnav for groups with subcategories
   const sub=$("bnavSub"),subInner=$("bnavSubInner");
   if(sub&&subInner){
@@ -624,6 +734,11 @@ function show(v,skipHistory=false){
       subInner.innerHTML=
         '<button class="bnav-sub-pill'+(v==="Check"?" active":"")+'" onclick="show(\'Check\')">Checklisten</button>'
         +'<button class="bnav-sub-pill'+(v==="Tpl"?" active":"")+'" onclick="show(\'Tpl\')">Vorlagen</button>';
+    } else if(grp==="Mehr"&&isAdminOrSuper){
+      sub.style.display="";
+      subInner.innerHTML=
+        '<button class="bnav-sub-pill'+(v==="Settings"?" active":"")+'" onclick="show(\'Settings\')">Einstellungen</button>'
+        +'<button class="bnav-sub-pill'+(v==="Admin"?" active":"")+'" onclick="show(\'Admin\')">Admin</button>';
     } else {
       sub.style.display="none";subInner.innerHTML="";
     }
@@ -632,6 +747,7 @@ function show(v,skipHistory=false){
   if(v==="Home")loadDashboard();
   if(v==="Admin")loadUsers();
   if(v==="Trips")loadTrips();
+  if(v==="Settings")renderSettings();
 }
 window.addEventListener("popstate",e=>{
   // If a panel is open, close it
@@ -674,6 +790,41 @@ function initTitleEdit(id,cur){
   e.onblur=save;e.onkeydown=ev=>{if(ev.key==="Enter")save();if(ev.key==="Escape"){t.classList.remove("editing");e.classList.remove("active")}};
 }
 
+/* ── Einstellungen ── */
+function applyTripsVisible(v){
+  [$("bTrips"),$("navTripsLabel"),$("bbTripsGrp")].forEach(el=>{if(el)el.style.display=v?"":"none"});
+}
+function setSwitch(id,on){const el=$(id);if(el)el.classList.toggle("on",!!on)}
+function renderSettings(){
+  $("setDisplayName").value=myProfile?.display_name||"";
+  $("setEmail").value=user?.email||"";
+  $("setProfileMsg").textContent="";
+  setSwitch("swDark",document.documentElement.classList.contains("dark"));
+  setSwitch("swTrips",myProfile?.show_trips!==false);
+  $("setAdminCard").style.display=isAdminOrSuper?"":"none";
+  renderVersion();
+}
+async function saveDisplayName(){
+  const name=$("setDisplayName").value.trim();
+  const msg=$("setProfileMsg");
+  if(!name){msg.style.color="var(--danger)";msg.textContent="Bitte gib einen Namen ein.";return}
+  loading(true,"Speichere…");
+  const{error}=await sb.from("profiles").update({display_name:name}).eq("id",user.id);
+  loading(false);
+  if(error){msg.style.color="var(--danger)";msg.textContent=error.message;return}
+  myProfile.display_name=name;
+  $("sUserName").textContent=name;
+  _users=null;
+  msg.style.color="var(--success)";msg.textContent="✓ Gespeichert";
+}
+async function toggleTrips(){
+  const next=myProfile?.show_trips===false;
+  setSwitch("swTrips",next);applyTripsVisible(next);
+  myProfile.show_trips=next;
+  if(!next&&["Trips"].includes(_currentView))show("Home");
+  await sb.from("profiles").update({show_trips:next}).eq("id",user.id);
+}
+
 function owner(){return actingAs||user.id}
 function setActing(id,name){
   actingAs=id;
@@ -684,20 +835,110 @@ function setActing(id,name){
 
 /* Auth */
 function initClient(){sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}
+let authMode="login"; // login | signup | forgot | recovery
+const AUTH_ERRORS={
+  "Invalid login credentials":"E-Mail oder Passwort ist falsch.",
+  "Email not confirmed":"Bitte bestätige zuerst deine E-Mail-Adresse — schau in dein Postfach.",
+  "User already registered":"Für diese E-Mail gibt es bereits ein Konto. Melde dich an oder setze dein Passwort zurück.",
+  "already been registered":"Für diese E-Mail gibt es bereits ein Konto. Melde dich an oder setze dein Passwort zurück.",
+  "Password should be at least":"Das Passwort ist zu kurz.",
+  "invalid format":"Diese E-Mail-Adresse ist ungültig.",
+  "rate limit":"Zu viele Versuche in kurzer Zeit. Bitte versuche es in ein paar Minuten erneut.",
+  "you can only request this after":"Bitte warte einen Moment, bevor du es erneut versuchst.",
+  "Signups not allowed":"Die Registrierung ist derzeit deaktiviert. Bitte wende dich an den Administrator.",
+  "Failed to fetch":"Keine Verbindung zum Server. Prüfe deine Internetverbindung."
+};
+function authErr(e){
+  const m=e?.message||"Unbekannter Fehler";
+  for(const k in AUTH_ERRORS)if(m.includes(k))return AUTH_ERRORS[k];
+  return m;
+}
+function authMsg(text,ok=false){const el=$("loginMsg");el.textContent=text;el.classList.toggle("ok",ok)}
+function renderVersion(){
+  const line="Version "+APP_VERSION+" · Stand "+APP_BUILD;
+  ["versionLine","loginVersion","settingsVersion"].forEach(id=>{const el=$(id);if(el)el.textContent=line});
+}
+function setAuthMode(mode){
+  authMode=mode;
+  const isLogin=mode==="login",isSignup=mode==="signup",isForgot=mode==="forgot",isRec=mode==="recovery";
+  $("authTabs").style.display=isRec?"none":"";
+  $("tabLogin").classList.toggle("active",isLogin||isForgot);
+  $("tabSignup").classList.toggle("active",isSignup);
+  $("fgSignupName").style.display=isSignup?"":"none";
+  $("fgEmail").style.display=isRec?"none":"";
+  $("fgPw").style.display=isForgot?"none":"";
+  $("fgPw2").style.display=(isSignup||isRec)?"":"none";
+  $("pwLabel").textContent=isRec?"Neues Passwort":"Passwort";
+  $("loginPw").setAttribute("autocomplete",isLogin?"current-password":"new-password");
+  $("forgotBtn").style.display=isLogin?"":"none";
+  $("loginBtn").textContent=isSignup?"Konto erstellen":isForgot?"Link senden":isRec?"Passwort speichern":"Anmelden";
+  $("loginSubtitle").textContent=isSignup?"Neues Konto erstellen":isForgot?"Passwort zurücksetzen":isRec?"Neues Passwort festlegen":"by Bejhan";
+  authMsg("");
+}
+async function doAuth(){
+  const btn=$("loginBtn"),label=btn.textContent;
+  btn.disabled=true;btn.textContent="Bitte warten…";
+  try{
+    if(authMode==="signup")await doSignup();
+    else if(authMode==="forgot")await doForgot();
+    else if(authMode==="recovery")await doRecovery();
+    else await doLogin();
+  }catch(err){authMsg(authErr(err))}
+  finally{btn.disabled=false;btn.textContent=label}
+}
 async function doLogin(){
   const em=$("loginEmail").value.trim(),pw=$("loginPw").value;
-  $("loginBtn").textContent="Anmelden…";$("loginBtn").disabled=true;
+  if(!em||!pw){authMsg("Bitte E-Mail und Passwort eingeben.");return}
   const{error}=await sb.auth.signInWithPassword({email:em,password:pw});
-  $("loginBtn").textContent="Anmelden";$("loginBtn").disabled=false;
-  if(error){$("loginMsg").textContent=error.message;return}
-  $("loginMsg").textContent="";await loadApp();
+  if(error){authMsg(authErr(error));return}
+  authMsg("");await loadApp();
 }
-async function doLogout(){await sb.auth.signOut();$("shell").style.display="none";$("loginScreen").classList.add("show");toast("Abgemeldet")}
-async function checkSession(){const{data}=await sb.auth.getSession();if(data.session){await loadApp();show(_currentView,true);}else $("loginScreen").classList.add("show")}
+async function doSignup(){
+  const name=$("signupName").value.trim(),em=$("loginEmail").value.trim(),pw=$("loginPw").value,pw2=$("loginPw2").value;
+  if(!name){authMsg("Bitte gib deinen Namen ein.");return}
+  if(!em){authMsg("Bitte gib deine E-Mail-Adresse ein.");return}
+  if(pw.length<8){authMsg("Das Passwort muss mindestens 8 Zeichen lang sein.");return}
+  if(pw!==pw2){authMsg("Die Passwörter stimmen nicht überein.");return}
+  const{data,error}=await sb.auth.signUp({email:em,password:pw,options:{data:{display_name:name},emailRedirectTo:location.origin+location.pathname}});
+  if(error){authMsg(authErr(error));return}
+  if(data.session){await loadApp();return}
+  setAuthMode("login");
+  $("loginEmail").value=em;
+  authMsg("Fast geschafft — wir haben dir eine Bestätigungs-E-Mail geschickt. Bestätige deine Adresse und melde dich dann an.",true);
+}
+async function doForgot(){
+  const em=$("loginEmail").value.trim();
+  if(!em){authMsg("Bitte gib deine E-Mail-Adresse ein.");return}
+  const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});
+  if(error){authMsg(authErr(error));return}
+  authMsg("Wenn zu dieser Adresse ein Konto existiert, ist ein Link zum Zurücksetzen unterwegs.",true);
+}
+async function doRecovery(){
+  const pw=$("loginPw").value,pw2=$("loginPw2").value;
+  if(pw.length<8){authMsg("Das Passwort muss mindestens 8 Zeichen lang sein.");return}
+  if(pw!==pw2){authMsg("Die Passwörter stimmen nicht überein.");return}
+  const{error}=await sb.auth.updateUser({password:pw});
+  if(error){authMsg(authErr(error));return}
+  history.replaceState(null,"",location.pathname);
+  toast("Passwort gespeichert");
+  await loadApp();
+}
+async function doLogout(){await sb.auth.signOut();_users=null;$("shell").style.display="none";$("loginScreen").classList.add("show");setAuthMode("login");toast("Abgemeldet")}
+async function checkSession(){
+  sb.auth.onAuthStateChange(ev=>{
+    if(ev==="PASSWORD_RECOVERY"){$("shell").style.display="none";$("loginScreen").classList.add("show");setAuthMode("recovery")}
+  });
+  const isRecovery=/type=recovery/.test(location.hash)||/type=recovery/.test(location.search);
+  const{data}=await sb.auth.getSession();
+  if(isRecovery){$("loginScreen").classList.add("show");setAuthMode("recovery");return}
+  if(data.session){await loadApp();show(_currentView,true)}
+  else{$("loginScreen").classList.add("show");setAuthMode("login")}
+}
 
-/* User cache */
+/* User cache — nur noch für Admin-Ansichten. RLS gibt normalen
+   Nutzern ohnehin nur die eigene Organisation und echte Kontakte frei. */
 let _users=null;
-async function getUsers(){if(_users)return _users;const{data}=await sb.from("profiles").select("id,display_name,email").order("display_name");_users=data||[];return _users}
+async function getUsers(){if(_users)return _users;const{data}=await sb.from("profiles").select("id,display_name,email,is_disabled").order("display_name");_users=data||[];return _users}
 async function ownerPicker(def){
   if(!isSuper)return def||owner();
   const us=await getUsers();
@@ -710,20 +951,26 @@ async function loadApp(){
     $("loginScreen").classList.remove("show");$("shell").style.display="flex";
     const u=await sb.auth.getUser();user=u.data.user;
     const p=await sb.from("profiles").select("*").eq("id",user.id).single();
-    $("sUserName").textContent=p.data?.display_name||user.email;
+    myProfile=p.data||{};
+    $("sUserName").textContent=myProfile.display_name||user.email;
     $("sUserEmail").textContent=user.email;
-    applyDark(p.data?.dark_mode===true);
+    applyDark(myProfile.dark_mode===true);
     const m=await sb.from("organization_members").select("organization_id,role").eq("user_id",user.id);
     orgId=m.data?.[0]?.organization_id;
     isSuper=(m.data||[]).some(x=>x.role==="super_admin");
-    const isAdminOrSuper=(m.data||[]).some(x=>["admin","super_admin"].includes(x.role));
-    [$("bAdmin"),$("bbAdminGrp")].forEach(el=>{if(el)el.classList.toggle("hidden",!isAdminOrSuper)});
+    isAdminOrSuper=(m.data||[]).some(x=>["admin","super_admin"].includes(x.role));
+    applyTripsVisible(myProfile.show_trips!==false);
+    // Offene Einladungen an die eigene Adresse einlösen
+    try{
+      const{data:claimed}=await sb.rpc("claim_my_invites");
+      if(claimed>0)toast(claimed===1?"Eine neue Checkliste wurde mit dir geteilt":claimed+" neue Checklisten wurden mit dir geteilt",3600);
+    }catch(_){}
     await Promise.all([loadTemplates(),loadChecklists()]);
     // Restore last view
     const lastView=localStorage.getItem("lastView")||"Home";
-    const validViews=["Home","Check","Tpl","Trips",...(isAdminOrSuper?["Admin"]:[])];
+    const validViews=["Home","Check","Tpl","Settings",...(myProfile.show_trips!==false?["Trips"]:[]),...(isAdminOrSuper?["Admin"]:[])];
     show(validViews.includes(lastView)?lastView:"Home",true);
-    const isAdmin=(m.data||[]).some(x=>["admin","super_admin"].includes(x.role));
+    const isAdmin=isAdminOrSuper;
     if(isAdmin){
       const filt=$("checkUserFilter"),sel=$("checkUserSelect");
       filt.style.display="";
@@ -799,17 +1046,28 @@ async function loadChecklists(){
     box.innerHTML="";box.appendChild(grid);
     return;
   }
-  // "mine" tab: owned checklists
-  let clQ=sb.from("checklists").select("*").is("deleted_at",null).order("created_at",{ascending:false});
-  const viewAs=actingAs;
-  if(viewAs==="ALL"){}
-  else if(viewAs)clQ=clQ.eq("owner_id",viewAs);
-  else clQ=clQ.eq("owner_id",user.id);
-  const{data,error}=await clQ;
+  // "mine" tab: owned checklists — serverseitig gefiltert und seitenweise geladen
+  const applyScope=qb=>{
+    const viewAs=actingAs;
+    if(viewAs==="ALL")return qb;
+    return qb.eq("owner_id",viewAs||user.id);
+  };
+  let clQ=applyScope(sb.from("checklists").select("*").is("deleted_at",null)).order("created_at",{ascending:false});
+  let countQ=applyScope(sb.from("checklists").select("id",{count:"exact",head:true}).is("deleted_at",null));
+  if(clSearch){
+    const pattern="%"+clSearch.replace(/[%_]/g,m=>"\\"+m)+"%";
+    clQ=clQ.ilike("title",pattern);countQ=countQ.ilike("title",pattern);
+  }
+  const[listRes,countRes]=await Promise.all([clQ.range(0,clLimit),countQ]);
+  const{data:rows,error}=listRes;
   const sharedData=[];
-  if(error){box.textContent=error.message;return}
-  const n=data?data.length:0;
-  $("checkSub").textContent=n?n+" Checklist"+(n!==1?"en":""):"";
+  if(error){box.textContent=error.message;$("clMoreWrap").style.display="none";return}
+  const hasMore=(rows||[]).length>clLimit;
+  const data=hasMore?rows.slice(0,clLimit):(rows||[]);
+  const total=countRes.count??data.length;
+  const n=data.length;
+  $("checkSub").textContent=total?(clSearch?n+" von "+total+" Treffern":total+" Checklist"+(total!==1?"en":"")):"";
+  $("clMoreWrap").style.display=hasMore?"flex":"none";
   // Fetch owner profiles + shared info in parallel
   const sharedByMe={};
   const ownerMap={};
@@ -824,8 +1082,12 @@ async function loadChecklists(){
     (profilesRes.data||[]).forEach(p=>ownerMap[p.id]=p.display_name||p.email||"");
   }
   if(!n){
-    box.innerHTML='<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">Noch keine Checklisten</div><div class="empty-sub">Erstelle eine Checkliste.</div><button class="btn btn-primary" id="goTpl">Zu den Vorlagen</button></div>';
-    on("goTpl",()=>show("Tpl"));return;
+    box.innerHTML=clSearch
+      ? '<div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-title">Keine Treffer</div><div class="empty-sub">Für „'+escH(clSearch)+'“ wurde nichts gefunden.</div><button class="btn btn-ghost" id="clearSearch">Suche zurücksetzen</button></div>'
+      : '<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">Noch keine Checklisten</div><div class="empty-sub">Erstelle eine Checkliste.</div><button class="btn btn-primary" id="goTpl">Zu den Vorlagen</button></div>';
+    on("goTpl",()=>show("Tpl"));
+    on("clearSearch",()=>{$("clSearch").value="";clSearch="";clLimit=CL_PAGE_SIZE;loadChecklists()});
+    return;
   }
   const ids=data.map(c=>c.id);
   const cats=await sb.from("checklist_categories").select("id,checklist_id").in("checklist_id",ids);
@@ -1747,6 +2009,8 @@ async function submitPw(){
 }
 
 /* ── Checklist tabs ── */
+const CL_PAGE_SIZE=24;
+let clSearch="",clLimit=CL_PAGE_SIZE,_searchTimer=null;
 let clTab="mine"; // "mine" or "shared"
 function setClTab(tab){
   clTab=tab;
@@ -1756,6 +2020,9 @@ function setClTab(tab){
   if($("checkUserFilter").style.display!=="none"){
     $("checkUserFilter").style.display=tab==="shared"?"none":"";
   }
+  $("clSearchRow").style.display=tab==="shared"?"none":"flex";
+  if(tab==="shared")$("clMoreWrap").style.display="none";
+  clLimit=CL_PAGE_SIZE;
   loadChecklists();
 }
 
@@ -1772,66 +2039,110 @@ function closeSharePanel(){
   if(pn)pn.style.transform="translateX(100%)";
 }
 
+function shareMsg(text,kind="error"){
+  const el=$("shareMsg");
+  el.style.color=kind==="ok"?"var(--success)":kind==="info"?"var(--muted)":"var(--danger)";
+  el.textContent=text;
+}
+/* Profile nach IDs auflösen — RLS gibt nur Kontakte/Org-Mitglieder frei */
+async function profilesByIds(ids){
+  const list=[...new Set(ids.filter(Boolean))];
+  if(!list.length)return{};
+  const{data}=await sb.from("profiles").select("id,display_name,email").in("id",list);
+  const map={};(data||[]).forEach(p=>map[p.id]=p);
+  return map;
+}
+
 async function loadSharePanel(clId){
-  const us=await getUsers();
-  const{data:existing}=await sb.from("checklist_shares").select("shared_with").eq("checklist_id",clId);
+  const[{data:existing},{data:contacts}]=await Promise.all([
+    sb.from("checklist_shares").select("shared_with").eq("checklist_id",clId),
+    sb.rpc("share_contacts")
+  ]);
   const sharedIds=new Set((existing||[]).map(s=>s.shared_with));
-  // Vorschläge nur aus Personen, mit denen bereits zuvor etwas geteilt wurde — keine volle Nutzerauswahl
-  const{data:prevShares}=await sb.from("checklist_shares").select("shared_with").eq("created_by",user.id);
-  const prevIds=new Set((prevShares||[]).map(s=>s.shared_with));
-  const suggestions=us.filter(u=>u.id!==user.id&&prevIds.has(u.id)&&!sharedIds.has(u.id)&&u.email);
+  // Vorschläge: nur Personen, mit denen schon einmal in eine der beiden
+  // Richtungen geteilt wurde — nie das ganze Nutzerverzeichnis.
+  const suggestions=(contacts||[]).filter(u=>u.email&&!sharedIds.has(u.id));
   $("shareEmailSuggestions").innerHTML=suggestions.map(u=>'<option value="'+escH(u.email)+'">'+escH(u.display_name||u.email)+'</option>').join("");
   const input=$("shareEmailInput");
   input.value="";
-  // Load existing shares
   await loadShareList(clId);
-  // Wire add button
   $("shareAddBtn").onclick=async()=>{
     const email=(input.value||"").trim().toLowerCase();
-    if(!email){$("shareMsg").style.color="var(--danger)";$("shareMsg").textContent="Bitte eine E-Mail-Adresse eingeben.";return}
+    if(!email){shareMsg("Bitte eine E-Mail-Adresse eingeben.");return}
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){shareMsg("Diese E-Mail-Adresse sieht nicht gültig aus.");return}
+    if(email===(user.email||"").toLowerCase()){shareMsg("Du kannst nicht mit dir selbst teilen.");return}
     const perm=$("sharePermSel").value;
-    const target=us.find(u=>(u.email||"").toLowerCase()===email);
-    if(!target){$("shareMsg").style.color="var(--danger)";$("shareMsg").textContent="Kein Benutzer mit dieser E-Mail-Adresse gefunden.";return}
-    if(target.id===user.id){$("shareMsg").style.color="var(--danger)";$("shareMsg").textContent="Du kannst nicht mit dir selbst teilen.";return}
-    if(sharedIds.has(target.id)){$("shareMsg").style.color="var(--danger)";$("shareMsg").textContent="Mit dieser Person ist die Checkliste bereits geteilt.";return}
     loading(true,"Speichere…");
-    const{error}=await sb.from("checklist_shares").insert({checklist_id:clId,shared_with:target.id,permission:perm,created_by:user.id});
-    loading(false);
-    if(error){$("shareMsg").style.color="var(--danger)";$("shareMsg").textContent=error.message;return}
-    $("shareMsg").style.color="var(--success)";$("shareMsg").textContent="✓ Freigabe hinzugefügt";
-    await loadSharePanel(clId);
+    try{
+      const{data:found,error:lookupErr}=await sb.rpc("lookup_profile_by_email",{p_email:email});
+      if(lookupErr)throw lookupErr;
+      const target=Array.isArray(found)?found[0]:found;
+      if(target){
+        if(sharedIds.has(target.id)){shareMsg("Mit dieser Person ist die Checkliste bereits geteilt.");return}
+        const{error}=await sb.from("checklist_shares").insert({checklist_id:clId,shared_with:target.id,permission:perm,created_by:user.id});
+        if(error)throw error;
+        shareMsg("✓ Freigabe hinzugefügt","ok");
+      }else{
+        // Noch kein Konto: Einladung hinterlegen, wird beim Registrieren eingelöst
+        const{error}=await sb.from("checklist_invites").insert({checklist_id:clId,email,permission:perm,invited_by:user.id});
+        if(error&&error.code!=="23505")throw error;
+        shareMsg("✓ Eingeladen. Sobald sich "+email+" registriert, erscheint die Checkliste automatisch.","ok");
+      }
+      await loadSharePanel(clId);
+    }catch(e){
+      shareMsg(e.message||"Freigabe konnte nicht gespeichert werden.");
+    }finally{loading(false)}
   };
 }
 
 async function loadShareList(clId){
   const box=$("shareList");
   box.innerHTML='<div style="display:flex;justify-content:center;padding:16px"><div class="spinner"></div></div>';
-  const{data,error}=await sb.from("checklist_shares").select("*").eq("checklist_id",clId);
-  if(error||!data||!data.length){box.innerHTML='<p style="font-size:13px;color:var(--muted)">Noch keine Freigaben.</p>';return}
-  const us=await getUsers();
+  const[{data:shares},{data:invites}]=await Promise.all([
+    sb.from("checklist_shares").select("*").eq("checklist_id",clId),
+    sb.from("checklist_invites").select("*").eq("checklist_id",clId).is("accepted_at",null)
+  ]);
+  if(!(shares||[]).length&&!(invites||[]).length){
+    box.innerHTML='<p style="font-size:13px;color:var(--muted)">Noch keine Freigaben.</p>';return;
+  }
+  const pmap=await profilesByIds((shares||[]).map(s=>s.shared_with));
   box.innerHTML="";
-  (data||[]).forEach(s=>{
-    const u=us.find(u=>u.id===s.shared_with);
-    const row=q("div");row.style.cssText="display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border)";
+  const mkRow=()=>{const r=q("div");r.style.cssText="display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border)";return r};
+  (shares||[]).forEach(s=>{
+    const u=pmap[s.shared_with];
+    const row=mkRow();
     const av=q("div");av.className="user-avatar";av.style.cssText="width:30px;height:30px;font-size:11px;flex-shrink:0";
     av.textContent=(u?.display_name||u?.email||"?")[0].toUpperCase();
-    const inf=q("div");inf.style.flex="1";
-    inf.innerHTML='<div style="font-size:14px;font-weight:600">'+escH(u?.display_name||u?.email||s.shared_with)+'</div>'
+    const inf=q("div");inf.style.cssText="flex:1;min-width:0";
+    inf.innerHTML='<div style="font-size:14px;font-weight:600;word-break:break-word">'+escH(u?.display_name||u?.email||"Unbekannt")+'</div>'
       +'<div style="font-size:12px;color:var(--muted)">'+(s.permission==="edit"?"Bearbeiten":"Lesen")+'</div>';
-    // Permission toggle
     const tog=q("button");tog.className="btn btn-ghost btn-sm";
     tog.textContent=s.permission==="edit"?"→ Lesen":"→ Bearbeiten";
     tog.onclick=async()=>{
       const newPerm=s.permission==="edit"?"read":"edit";
-      loading(true,"...");await sb.from("checklist_shares").update({permission:newPerm}).eq("id",s.id);
+      loading(true,"…");await sb.from("checklist_shares").update({permission:newPerm}).eq("id",s.id);
       loading(false);await loadShareList(clId);
     };
     const del=q("button");del.className="btn btn-danger btn-sm";del.textContent="×";del.title="Freigabe entfernen";
     del.onclick=async()=>{
-      loading(true,"...");await sb.from("checklist_shares").delete().eq("id",s.id);
+      loading(true,"…");await sb.from("checklist_shares").delete().eq("id",s.id);
       loading(false);toast("Freigabe entfernt");await loadSharePanel(clId);
     };
     row.append(av,inf,tog,del);box.appendChild(row);
+  });
+  (invites||[]).forEach(i=>{
+    const row=mkRow();row.style.opacity=".75";
+    const av=q("div");av.className="user-avatar";av.style.cssText="width:30px;height:30px;font-size:11px;flex-shrink:0;background:var(--muted)";
+    av.textContent="✉";
+    const inf=q("div");inf.style.cssText="flex:1;min-width:0";
+    inf.innerHTML='<div style="font-size:14px;font-weight:600;word-break:break-all">'+escH(i.email)+'</div>'
+      +'<div style="font-size:12px;color:var(--muted)">Eingeladen · '+(i.permission==="edit"?"Bearbeiten":"Lesen")+' · noch nicht registriert</div>';
+    const del=q("button");del.className="btn btn-danger btn-sm";del.textContent="×";del.title="Einladung zurückziehen";
+    del.onclick=async()=>{
+      loading(true,"…");await sb.from("checklist_invites").delete().eq("id",i.id);
+      loading(false);toast("Einladung zurückgezogen");await loadSharePanel(clId);
+    };
+    row.append(av,inf,del);box.appendChild(row);
   });
 }
 
@@ -1842,9 +2153,65 @@ async function loadShareList(clId){
 
 
 /* ── Dashboard ── */
+/* ── Onboarding ── */
+const STARTERS=[
+  ["Camping","🏕️","Packliste fürs Camping","Schlafen\n- Zelt\n- Schlafsack\n- Isomatte\n\nKochen\n- Gaskocher\n- Geschirr\n- Besteck"],
+  ["Wandern","🎒","Für Tagestouren","Ausrüstung\n- Wanderschuhe\n- Rucksack\n- Regenjacke\n\nVerpflegung\n- Wasser\n- Snacks"],
+  ["Flugreise","✈️","Nichts vergessen am Flughafen","Dokumente\n- Pass/ID\n- Boardingpass\n- Versicherung\n\nHandgepäck\n- Kopfhörer\n- Ladegerät"],
+  ["Einkauf","🛒","Der Wocheneinkauf","Lebensmittel\n- Brot\n- Milch\n- Früchte\n\nHaushalt\n- Küchenpapier\n- Müllsäcke"]
+];
+async function finishOnboarding(reload=true){
+  const ts=new Date().toISOString();
+  if(myProfile)myProfile.onboarded_at=ts;
+  await sb.from("profiles").update({onboarded_at:ts}).eq("id",user.id);
+  if(reload)loadDashboard();
+}
+async function createFromStarter(s){
+  loading(true,"Erstelle…");
+  try{
+    const r=await sb.from("checklists").insert({organization_id:orgId,owner_id:user.id,created_by:user.id,updated_by:user.id,title:s[0],description:s[2],icon:s[1]}).select().single();
+    if(r.error)throw r.error;
+    let cur=null,n=10,i=10;
+    for(const line of s[3].split("\n").map(x=>x.trim()).filter(Boolean)){
+      if(line.startsWith("-")){
+        if(cur)await sb.from("checklist_items").insert({category_id:cur,title:line.replace(/^-\s*/,""),sort_order:i});
+        i+=10;
+      }else{
+        const c=await sb.from("checklist_categories").insert({checklist_id:r.data.id,title:line,sort_order:n}).select().single();
+        cur=c.data?.id;n+=10;i=10;
+      }
+    }
+    await finishOnboarding(false);
+    await loadChecklists();
+    show("Check");
+    openDetailPanel(r.data.id);
+  }catch(e){
+    toast("Checkliste konnte nicht erstellt werden");
+  }finally{loading(false)}
+}
+function renderOnboarding(box){
+  const first=(myProfile?.display_name||"").trim().split(" ")[0];
+  box.innerHTML='<div class="ob-hero"><h2>Willkommen'+(first?", "+escH(first):"")+'!</h2>'
+    +'<p>Starte mit einer fertigen Liste — du kannst alles umbenennen, ergänzen und später per E-Mail mit anderen teilen.</p></div>'
+    +'<div class="ob-grid">'
+    +STARTERS.map((s,i)=>'<button class="ob-card" data-i="'+i+'"><span class="ob-icon">'+s[1]+'</span><span class="ob-name">'+escH(s[0])+'</span><span class="ob-sub">'+escH(s[2])+'</span></button>').join("")
+    +'<button class="ob-card" data-empty="1"><span class="ob-icon">➕</span><span class="ob-name">Leere Checkliste</span><span class="ob-sub">Ganz von vorn anfangen</span></button>'
+    +'</div><button class="btn btn-ghost btn-sm" id="obSkip">Überspringen</button>';
+  box.querySelectorAll(".ob-card[data-i]").forEach(b=>b.onclick=()=>createFromStarter(STARTERS[+b.dataset.i]));
+  const empty=box.querySelector(".ob-card[data-empty]");
+  if(empty)empty.onclick=async()=>{await finishOnboarding(false);show("Check");createEmptyCl()};
+  on("obSkip",()=>finishOnboarding(true));
+}
+
 async function loadDashboard(){
   const box=$("dashContent");
   box.innerHTML='<div style="display:flex;justify-content:center;padding:40px"><div class="spinner"></div></div>';
+
+  if(myProfile&&!myProfile.onboarded_at){
+    const{count}=await sb.from("checklists").select("id",{count:"exact",head:true}).eq("owner_id",user.id).is("deleted_at",null);
+    if(!count){renderOnboarding(box);return}
+    finishOnboarding(false); // Bestandsnutzer: einmalig markieren, nie wieder zeigen
+  }
 
   const[clRes,tplRes,tripRes,sharedRes]=await Promise.all([
     sb.from("checklists").select("id,title,icon,created_at,updated_at").is("deleted_at",null).eq("owner_id",user.id).order("created_at",{ascending:false}).limit(50),
@@ -2570,17 +2937,52 @@ async function exportChecklistPdf(clId){
 /* Wiring */
 document.addEventListener("DOMContentLoaded",()=>{
   initClient();
-  on("loginBtn",doLogin);onkey("loginPw",e=>{if(e.key==="Enter")doLogin()});
+  renderVersion();
+  if(!window.supabase){
+    // Das Supabase-SDK kommt per CDN. Ist es nicht erreichbar (Offline,
+    // Firewall, blockierender Adblocker), lief die App bisher in einen
+    // weissen Bildschirm ohne jede Erklärung.
+    document.body.innerHTML='<div style="min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:Inter,system-ui,sans-serif;background:#0b1120;color:#f1f5f9">'
+      +'<div style="max-width:380px;text-align:center">'
+      +'<div style="font-size:40px;margin-bottom:12px">📡</div>'
+      +'<h1 style="font-size:19px;font-weight:700;margin-bottom:8px">App konnte nicht geladen werden</h1>'
+      +'<p style="font-size:14px;color:#94a3b8;line-height:1.6">Ein benötigter Teil der App ist nicht erreichbar. Prüfe deine Internetverbindung und lade die Seite neu. Falls du einen Werbeblocker nutzt, deaktiviere ihn für diese Seite.</p>'
+      +'<button onclick="location.reload()" style="margin-top:18px;background:linear-gradient(135deg,#6366f1,#818cf8);color:#fff;border:none;border-radius:11px;padding:11px 22px;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer">Neu laden</button>'
+      +'</div></div>';
+    return;
+  }
+  on("loginBtn",doAuth);
+  ["loginPw","loginPw2","loginEmail","signupName"].forEach(id=>onkey(id,e=>{if(e.key==="Enter")doAuth()}));
+  on("tabLogin",()=>setAuthMode("login"));on("tabSignup",()=>setAuthMode("signup"));
+  on("forgotBtn",()=>setAuthMode("forgot"));
   on("logoutBtn",doLogout);on("logoutBtnDesktop",doLogout);
   on("darkToggle",toggleDark);on("darkToggleDesktop",toggleDark);
   on("menuBtn",openSidebar);on("sidebarBackdrop",closeSidebar);
   on("stopActing",()=>setActing(null,""));
-  on("bCheck",()=>show("Check"));on("bTpl",()=>show("Tpl"));on("bTrips",()=>show("Trips"));on("bAdmin",()=>show("Admin"));on("bHome",()=>show("Home"));
+  on("bCheck",()=>show("Check"));on("bTpl",()=>show("Tpl"));on("bTrips",()=>show("Trips"));on("bHome",()=>show("Home"));
+  on("bSettings",()=>show("Settings"));
   on("bbHome",()=>show("Home"));
   on("bbCheckGrp",()=>show("Check"));
   on("bbTripsGrp",()=>show("Trips"));
-  on("bbAdminGrp",()=>show("Admin"));
+  on("bbSettings",()=>show("Settings"));
+  on("setOpenAdmin",()=>show("Admin"));
+  on("adminBack",()=>show("Settings"));
+  on("setSaveProfile",saveDisplayName);
+  on("setChangePw",()=>$("changePwOverlay").classList.add("open"));
+  on("setLogout",doLogout);
+  on("swDark",toggleDark);
+  on("swTrips",toggleTrips);
   on("refreshCheck",()=>{loading(true,"Aktualisiere…");loadChecklists().finally(()=>loading(false))});
+  const clSearchInput=$("clSearch");
+  if(clSearchInput)clSearchInput.oninput=()=>{
+    clearTimeout(_searchTimer);
+    _searchTimer=setTimeout(()=>{
+      clSearch=clSearchInput.value.trim();
+      clLimit=CL_PAGE_SIZE;
+      loadChecklists();
+    },280);
+  };
+  on("clMoreBtn",()=>{clLimit+=CL_PAGE_SIZE;loadChecklists()});
   on("newEmptyCl",createEmptyCl);on("newFromTplCl",pickTplAndCreate);
   on("openClImport",openClImportModal);
   on("clImportClose",closeClImportModal);
@@ -2665,7 +3067,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
       <button id="sharePanelClose" style="background:none;border:none;cursor:pointer;color:var(--muted);padding:6px;border-radius:8px;display:flex"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       <h2 style="font-size:18px;font-weight:700;flex:1">Checkliste teilen</h2>
     </div>
-    <p style="font-size:13px;color:var(--muted);margin-bottom:16px">Gib die E-Mail-Adresse der Person ein, mit der du teilen möchtest.</p>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:16px">Gib die E-Mail-Adresse der Person ein. Wer noch kein Konto hat, wird eingeladen und sieht die Checkliste direkt nach der Registrierung.</p>
     <div class="form-group">
       <label>E-Mail-Adresse</label>
       <input type="email" id="shareEmailInput" list="shareEmailSuggestions" placeholder="name@beispiel.ch" autocomplete="off" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font-size:14px;font-family:inherit;outline:none">
