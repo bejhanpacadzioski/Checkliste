@@ -627,8 +627,8 @@ html.dark .checkrow:hover{background:rgba(129,140,248,.07)}
 
 <script>
 /* Version & Build — bei jeder Änderung hochzählen */
-const APP_VERSION="5.0.2";
-const APP_BUILD="30.12.2026, 18:11";
+const APP_VERSION="5.0.3";
+const APP_BUILD="30.12.2026, 18:25";
 const SB_URL="https://hcxqhyswdaycfnxivhnm.supabase.co";
 const SB_KEY="sb_publishable_WwSZT4nIB1hRbDhxF2uZpg_bxnq2BM2";
 let sb,user,orgId,isSuper=false,isAdminOrSuper=false,myProfile=null,actingAs=null,currentTpl=null,currentChecklistId=null,panelDirty=false;
@@ -642,6 +642,34 @@ function toast(m,d=2400){const e=$("toast");e.textContent=m;e.classList.add("sho
 function loading(v,t="Lade…"){$("loaderText").textContent=t;$("loader").classList.toggle("show",v)}
 /* Escape: alles, was aus der Datenbank kommt, muss vor innerHTML durch escH (Text) oder escA (Attribut) */
 function safeUrl(u){try{const x=new URL(String(u).trim());return /^https?:$/.test(x.protocol)?x.href:""}catch{return""}}
+/* Browser benennen den PDF-Export nach document.title — ohne Zutun
+   hiesse jede Datei "Checklists by Bejhan". Titel plus ISO-Datum ergibt
+   einen sprechenden Namen, der sich zudem chronologisch sortiert.
+   Zeichen, die Datei- oder Cloud-Systeme ablehnen, fallen weg. */
+function printWithFilename(title){
+  const d=new Date();
+  const datum=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  let name=String(title||"")
+    .replace(/[\\/:*?"<>|#%{}$!'`@+=~\u0000-\u001f]/g," ")
+    .replace(/\s+/g," ")
+    .trim();
+  if(name.length>70){
+    // an der Wortgrenze kuerzen, damit kein Wortfragment stehen bleibt
+    const kurz=name.slice(0,70), luecke=kurz.lastIndexOf(" ");
+    name=(luecke>35?kurz.slice(0,luecke):kurz)+"…";
+  }
+  name=name.replace(/[.\s-]+$/,"").trim();
+  if(!name)name="Checkliste";
+  const vorher=document.title;
+  let zurueck=false;
+  const restore=()=>{if(zurueck)return;zurueck=true;document.title=vorher;window.removeEventListener("afterprint",restore)};
+  document.title=name+" "+datum;
+  window.addEventListener("afterprint",restore);
+  setTimeout(()=>{
+    try{window.print()}finally{setTimeout(restore,1500)}
+  },150);
+}
+
 function escH(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 function escA(s){return String(s).replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
 function fmtD(iso){if(!iso)return"";return new Date(iso).toLocaleDateString("de-CH",{day:"2-digit",month:"2-digit",year:"2-digit"})}
@@ -2973,7 +3001,7 @@ async function exportChecklistPdf(clId){
 
   $("printArea").innerHTML=html;
   loading(false);
-  setTimeout(()=>window.print(),150);
+  printWithFilename(cl.title);
 }
 
 /* Wiring */

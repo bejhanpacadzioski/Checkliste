@@ -1,4 +1,4 @@
-const VERSION="5.0.2";
+const VERSION="5.0.3";
 const CACHE="checklists-by-bejhan-v"+VERSION;
 const FILES=["./","./index.html","./manifest.json","./icon.svg","./vendor/supabase.js"];
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)))});
