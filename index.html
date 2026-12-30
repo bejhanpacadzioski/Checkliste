@@ -582,6 +582,7 @@ html.dark .checkrow:hover{background:rgba(129,140,248,.07)}
       <button class="btn btn-ghost btn-sm" id="detailAddCat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg><span class="btn-label">Kategorie</span></button>
       <button class="btn btn-ghost btn-sm" id="detailSaveTpl" title="Als Vorlage speichern"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-8H5v8M5 3v5h9M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/></svg><span class="btn-label">Als Vorlage</span></button>
       <button class="btn btn-ghost btn-sm" id="detailExportPdf" title="Als PDF exportieren"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span class="btn-label">PDF</span></button>
+      <button class="btn btn-ghost btn-sm" id="detailExportPdfForm" title="PDF mit Ankreuzfeldern zum Abhaken"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></svg><span class="btn-label">Abhaken</span></button>
       <button class="btn btn-ghost btn-sm" id="detailShare" title="Teilen"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg><span class="btn-label">Teilen</span></button>
       <button class="btn btn-ghost btn-sm" id="detailArchive" title="Archivieren"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/></svg><span class="btn-label">Archivieren</span></button>
       <button class="btn btn-danger btn-sm" id="detailDelete" title="Endgültig löschen"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg><span class="btn-label">Löschen</span></button>
@@ -640,8 +641,8 @@ html.dark .checkrow:hover{background:rgba(129,140,248,.07)}
 
 <script>
 /* Version & Build — bei jeder Änderung hochzählen */
-const APP_VERSION="5.1.0";
-const APP_BUILD="30.12.2026, 19:31";
+const APP_VERSION="5.2.0";
+const APP_BUILD="30.12.2026, 19:46";
 const SB_URL="https://hcxqhyswdaycfnxivhnm.supabase.co";
 const SB_KEY="sb_publishable_WwSZT4nIB1hRbDhxF2uZpg_bxnq2BM2";
 let sb,user,orgId,isSuper=false,isAdminOrSuper=false,myProfile=null,actingAs=null,currentTpl=null,currentChecklistId=null,panelDirty=false;
@@ -713,10 +714,13 @@ function safeUrl(u){try{const x=new URL(String(u).trim());return /^https?:$/.tes
    hiesse jede Datei "Checklists by Bejhan". Titel plus ISO-Datum ergibt
    einen sprechenden Namen, der sich zudem chronologisch sortiert.
    Zeichen, die Datei- oder Cloud-Systeme ablehnen, fallen weg. */
-function printWithFilename(title){
+function pdfFileName(title){
   const d=new Date();
   const datum=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
   let name=String(title||"")
+    // Emoji, Symbole und Variantenselektoren: in Dateinamen zwar erlaubt,
+    // aber unschoen — und Browser verwerfen den Namen dann teilweise ganz.
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}\u{FE00}-\u{FE0F}\u{200D}]/gu," ")
     .replace(/[\\/:*?"<>|#%{}$!'`@+=~\u0000-\u001f]/g," ")
     .replace(/\s+/g," ")
     .trim();
@@ -727,10 +731,14 @@ function printWithFilename(title){
   }
   name=name.replace(/[.\s-]+$/,"").trim();
   if(!name)name="Checkliste";
+  return name+" "+datum;
+}
+
+function printWithFilename(title){
   const vorher=document.title;
   let zurueck=false;
   const restore=()=>{if(zurueck)return;zurueck=true;document.title=vorher;window.removeEventListener("afterprint",restore)};
-  document.title=name+" "+datum;
+  document.title=pdfFileName(title);
   window.addEventListener("afterprint",restore);
   setTimeout(()=>{
     try{window.print()}finally{setTimeout(restore,1500)}
@@ -1280,6 +1288,7 @@ async function loadDetailPanel(id){
   $("detailTitle").textContent=cl.title;
   $("detailArchive").onclick=()=>archiveCl(id,true);
   $("detailExportPdf").onclick=()=>exportChecklistPdf(id);
+  $("detailExportPdfForm").onclick=()=>exportChecklistPdfForm(id);
   $("detailDelete").onclick=async()=>{
     const ok=await showModal({title:"Checkliste endgültig löschen?",sub:'"'+cl.title+'" wird unwiderruflich gelöscht — inkl. aller Kategorien und Einträge.',confirmLabel:"Löschen",danger:true});
     if(!ok)return;loading(true,"Lösche…");
@@ -3065,6 +3074,207 @@ async function clImportCreate(){
 
 
 /* ── PDF Export (via Browser-Druckdialog) ── */
+/* ============================================================
+   PDF mit Ankreuzfeldern
+
+   Der bestehende Export geht ueber die Druckfunktion des Browsers
+   und erzeugt darum immer ein statisches Abbild. Fuer Felder, die
+   sich im fertigen Dokument anklicken lassen, muss die PDF selbst
+   gebaut werden — hier mit pdf-lib, die echte Formularfelder
+   (AcroForm) schreiben kann.
+
+   Die Bibliothek ist mit rund 500 KB zu gross, um sie bei jedem
+   App-Start mitzuladen; sie kommt erst beim Klick dazu.
+   ============================================================ */
+let _pdfLibLaden=null;
+function loadPdfLib(){
+  if(window.PDFLib)return Promise.resolve(window.PDFLib);
+  if(_pdfLibLaden)return _pdfLibLaden;
+  _pdfLibLaden=new Promise((ok,fehler)=>{
+    const sc=document.createElement("script");
+    sc.src="vendor/pdf-lib.js";
+    sc.onload=()=>window.PDFLib?ok(window.PDFLib):fehler(new Error("PDFLib nicht gefunden"));
+    sc.onerror=()=>{_pdfLibLaden=null;fehler(new Error("Bibliothek nicht ladbar"))};
+    document.head.appendChild(sc);
+  });
+  return _pdfLibLaden;
+}
+
+/* Die Standardschriften einer PDF koennen nur WinAnsi darstellen.
+   Umlaute und Anfuehrungszeichen sind darin enthalten, Emoji nicht —
+   die wuerden pdf-lib beim Zeichnen abbrechen lassen und fallen hier
+   darum weg. */
+const WINANSI_SONDER=new Set([0x20AC,0x201A,0x0192,0x201E,0x2026,0x2020,0x2021,0x02C6,0x2030,0x0160,
+  0x2039,0x0152,0x017D,0x2018,0x2019,0x201C,0x201D,0x2022,0x2013,0x2014,0x02DC,0x2122,0x0161,0x203A,
+  0x0153,0x017E,0x0178]);
+function pdfText(v){
+  let out="";
+  for(const ch of String(v==null?"":v)){
+    const c=ch.codePointAt(0);
+    if(c===9||c===10||c===13){out+=" ";continue}
+    if((c>=32&&c<=126)||(c>=160&&c<=255)||WINANSI_SONDER.has(c))out+=ch;
+  }
+  return out.replace(/\s+/g," ").trim();
+}
+
+function pdfWrap(text,font,size,maxW){
+  const worte=pdfText(text).split(" ").filter(Boolean);
+  if(!worte.length)return [""];
+  const zeilen=[];let akt=worte[0];
+  for(let i=1;i<worte.length;i++){
+    const test=akt+" "+worte[i];
+    if(font.widthOfTextAtSize(test,size)<=maxW)akt=test;else{zeilen.push(akt);akt=worte[i]}
+  }
+  zeilen.push(akt);
+  const fertig=[];
+  for(const z of zeilen){
+    if(font.widthOfTextAtSize(z,size)<=maxW){fertig.push(z);continue}
+    let puffer="";                     // einzelnes ueberlanges Wort hart trennen
+    for(const ch of z){
+      if(puffer&&font.widthOfTextAtSize(puffer+ch,size)>maxW){fertig.push(puffer);puffer=ch}
+      else puffer+=ch;
+    }
+    if(puffer)fertig.push(puffer);
+  }
+  return fertig;
+}
+
+function downloadBytes(bytes,dateiname){
+  const url=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));
+  const a=document.createElement("a");
+  a.href=url;a.download=dateiname;a.style.display="none";
+  document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},2000);
+}
+
+async function exportChecklistPdfForm(clId){
+  loading(true,"Bereite PDF vor…");
+  let PDFLib;
+  try{PDFLib=await loadPdfLib()}
+  catch(e){loading(false);toast("PDF-Bibliothek konnte nicht geladen werden");return}
+
+  const[clR,catR,uncatR]=await Promise.all([
+    sb.from("checklists").select("*").eq("id",clId).single(),
+    sb.from("checklist_categories").select("*").eq("checklist_id",clId).order("sort_order"),
+    sb.from("checklist_items").select("*").eq("checklist_id",clId).is("category_id",null).order("sort_order")
+  ]);
+  const cl=clR.data;
+  if(!cl){loading(false);toast("Fehler beim Laden");return}
+  const cids=(catR.data||[]).map(c=>c.id);
+  const itR=cids.length?await sb.from("checklist_items").select("*").in("category_id",cids).order("sort_order"):{data:[]};
+  const bycat={};(itR.data||[]).forEach(it=>{(bycat[it.category_id]=bycat[it.category_id]||[]).push(it)});
+  const uncat=uncatR.data||[];
+  const alle=[...(itR.data||[]),...uncat];
+  const gesamt=alle.length, erledigt=alle.filter(i=>i.is_checked).length;
+  const prozent=gesamt?Math.round(erledigt/gesamt*100):0;
+
+  const{PDFDocument,StandardFonts,rgb}=PDFLib;
+  const doc=await PDFDocument.create();
+  doc.setTitle(pdfText(cl.title||"Checkliste"));
+  doc.setCreator("Checklists by Bejhan");
+  const normal=await doc.embedFont(StandardFonts.Helvetica);
+  const fett=await doc.embedFont(StandardFonts.HelveticaBold);
+  const form=doc.getForm();
+
+  const BREITE=595.28, HOEHE=841.89;
+  const RAND=46, UNTEN=52;
+  const AKZENT=rgb(0.388,0.400,0.945);   // dasselbe Indigo wie in der App
+  const TEXT=rgb(0.08,0.09,0.16), GRAU=rgb(0.42,0.45,0.52), HELL=rgb(0.85,0.86,0.89);
+
+  const seiten=[];
+  let seite,y;
+  const neueSeite=()=>{
+    seite=doc.addPage([BREITE,HOEHE]);
+    seiten.push(seite);
+    y=HOEHE-RAND;
+    return seite;
+  };
+  const platz=noetig=>{if(y-noetig<UNTEN)neueSeite()};
+
+  neueSeite();
+
+  // ---- Kopf ----
+  const titel=pdfWrap(cl.title||"Checkliste",fett,19,BREITE-2*RAND-120);
+  titel.forEach(z=>{seite.drawText(z,{x:RAND,y:y-16,size:19,font:fett,color:TEXT});y-=23});
+  y-=2;
+  if(cl.description){
+    pdfWrap(cl.description,normal,9.5,BREITE-2*RAND-120).slice(0,2)
+      .forEach(z=>{seite.drawText(z,{x:RAND,y:y-9,size:9.5,font:normal,color:GRAU});y-=13});
+  }
+  seite.drawText("Exportiert am "+new Date().toLocaleDateString("de-CH"),
+    {x:RAND,y:y-9,size:9.5,font:normal,color:GRAU});
+  y-=13;
+
+  const pTxt=prozent+"%";
+  const pBreite=fett.widthOfTextAtSize(pTxt,17);
+  seiten[0].drawText(pTxt,{x:BREITE-RAND-pBreite,y:HOEHE-RAND-16,size:17,font:fett,color:AKZENT});
+  const sub=erledigt+" von "+gesamt+" erledigt";
+  seiten[0].drawText(sub,{x:BREITE-RAND-normal.widthOfTextAtSize(sub,8.5),y:HOEHE-RAND-29,size:8.5,font:normal,color:GRAU});
+
+  y-=8;
+  seite.drawLine({start:{x:RAND,y},end:{x:BREITE-RAND,y},thickness:2,color:AKZENT});
+  y-=24;
+
+  // ---- Kategorien und Eintraege ----
+  const ZEILE=13, ABSTAND=9, BOX=12;
+  const textX=RAND+BOX+10, textBreite=BREITE-RAND-textX;
+  let nr=0;
+
+  const schreibeBlock=(ueberschrift,items)=>{
+    if(!items.length)return;
+    platz(34+ZEILE);                          // Ueberschrift nie allein am Seitenende
+    seite.drawRectangle({x:RAND,y:y-1,width:6,height:6,color:AKZENT});
+    seite.drawText(pdfText(ueberschrift).toUpperCase(),
+      {x:RAND+12,y:y-1,size:10,font:fett,color:AKZENT});
+    y-=9;
+    seite.drawLine({start:{x:RAND,y},end:{x:BREITE-RAND,y},thickness:.7,color:HELL});
+    y-=17;
+
+    for(const it of items){
+      const zeilen=pdfWrap(it.title,normal,11,textBreite);
+      platz(zeilen.length*ZEILE+ABSTAND);
+      const oben=y;
+      const kasten=form.createCheckBox("eintrag_"+(++nr));
+      kasten.addToPage(seite,{
+        x:RAND, y:oben-BOX+2.5, width:BOX, height:BOX,
+        borderWidth:1, borderColor:rgb(0.55,0.58,0.64), backgroundColor:rgb(1,1,1)
+      });
+      if(it.is_checked)kasten.check();
+      zeilen.forEach((z,i)=>{
+        seite.drawText(z,{x:textX,y:oben-10-i*ZEILE,size:11,
+          color:it.is_checked?rgb(0.60,0.63,0.69):TEXT,font:normal});
+        if(it.is_checked){
+          const w=normal.widthOfTextAtSize(z,11);
+          seite.drawLine({start:{x:textX,y:oben-6.5-i*ZEILE},end:{x:textX+w,y:oben-6.5-i*ZEILE},
+            thickness:.7,color:rgb(0.70,0.72,0.78)});
+        }
+      });
+      y=oben-zeilen.length*ZEILE-ABSTAND;
+    }
+    y-=10;
+  };
+
+  if(uncat.length)schreibeBlock("Ohne Kategorie",uncat);
+  (catR.data||[]).forEach(cat=>schreibeBlock(cat.title,bycat[cat.id]||[]));
+  if(!gesamt){
+    seite.drawText("Diese Checkliste hat noch keine Einträge.",
+      {x:RAND,y:y-10,size:11,font:normal,color:GRAU});
+  }
+
+  // ---- Fusszeilen, erst jetzt: vorher ist die Seitenzahl unbekannt ----
+  seiten.forEach((sp,i)=>{
+    const t="Erstellt mit Checklists  ·  Seite "+(i+1)+" von "+seiten.length;
+    sp.drawLine({start:{x:RAND,y:UNTEN-6},end:{x:BREITE-RAND,y:UNTEN-6},thickness:.7,color:HELL});
+    sp.drawText(t,{x:(BREITE-normal.widthOfTextAtSize(t,8))/2,y:UNTEN-19,size:8,font:normal,color:rgb(0.68,0.70,0.75)});
+  });
+
+  // Felder bleiben anklickbar: kein form.flatten()
+  const bytes=await doc.save();
+  loading(false);
+  downloadBytes(bytes,pdfFileName(cl.title)+".pdf");
+  toast("PDF zum Abhaken erstellt");
+}
+
 async function exportChecklistPdf(clId){
   loading(true,"Bereite Export vor…");
   const[clR,catR,uncatR]=await Promise.all([
