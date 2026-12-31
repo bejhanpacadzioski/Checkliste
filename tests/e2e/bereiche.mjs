@@ -314,7 +314,7 @@ console.log("\n=== Reisen global abgeschaltet ===");
   page.__jsFehler = [];
   page.on("pageerror", e => page.__jsFehler.push(e.message));
   const d = standardDaten();
-  d.app_settings.find(a => a.key === "trips_enabled").value = false;
+  d.global_flags.find(a => a.key === "trips_enabled").value = false;
   await stubbe(page, d);
   await page.goto(BASIS + "/index.html");
   await page.waitForTimeout(1500);
@@ -339,7 +339,7 @@ console.log("\n=== Reisen global abgeschaltet ===");
      erscheint, ohne dass man neu laden muss. */
   await page.locator('.setting-row:has-text("für alle freigeben") input').click();
   await page.waitForTimeout(900);
-  pruefe(page.__db.app_settings.find(a => a.key === "trips_enabled")?.value === true,
+  pruefe(page.__db.global_flags.find(a => a.key === "trips_enabled")?.value === true,
     "der Schalter ist in der Datenbank gespeichert");
   const nachher = await page.evaluate(() =>
     [...document.querySelectorAll("#sidebar .nav-item")].map(b => b.innerText.trim()));

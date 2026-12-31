@@ -75,9 +75,12 @@ der Client kann sie nicht umgehen.
 
 ## Globale Schalter
 
-`app_settings` (Schlüssel/Wert) hält Einstellungen, die für alle gelten.
+`global_flags` (Schlüssel/Wert) hält Einstellungen, die für alle gelten.
 Lesen darf jedes angemeldete Konto, schreiben nur `is_super_admin()`.
-Bisher ein Schlüssel: `trips_enabled`. Reisen hängt an zwei Ebenen —
+Bisher ein Schlüssel: `trips_enabled`. (Nicht `app_settings` — den Namen
+trägt schon eine Tabelle pro Organisation mit app_name, language und
+theme. Da jedes Konto eine eigene Organisation bekommt, wäre eine
+Einstellung dort nicht global.) Reisen hängt an zwei Ebenen —
 erst die Freigabe für alle, dann das Häkchen im eigenen Profil. Ohne die
 Freigabe wird das persönliche Häkchen gar nicht erst angezeigt.
 

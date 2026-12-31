@@ -31,7 +31,7 @@ export const useAuth = defineStore("auth", {
     orgId: null,
     isSuper: false,
     isAdmin: false,
-    /* Globaler Schalter aus app_settings. Standard false: ist die
+    /* Globaler Schalter aus global_flags. Standard false: ist die
        Einstellung noch nicht geladen oder nicht lesbar, bleibt der
        Bereich aus — lieber nicht zeigen als kurz aufblitzen lassen. */
     appReisen: false,
@@ -70,7 +70,7 @@ export const useAuth = defineStore("auth", {
       this.setzeDark(this.profile.dark_mode === true);
       const [m, e] = await Promise.all([
         supabase.from("organization_members").select("organization_id,role").eq("user_id", this.user.id),
-        supabase.from("app_settings").select("value").eq("key", "trips_enabled").maybeSingle()
+        supabase.from("global_flags").select("value").eq("key", "trips_enabled").maybeSingle()
       ]);
       this.appReisen = e.data?.value === true;
       const rollen = m.data || [];
@@ -99,7 +99,7 @@ export const useAuth = defineStore("auth", {
        Gibt zurück, ob es geklappt hat, damit die Oberfläche nicht
        behauptet, etwas sei geschehen, was die Datenbank verworfen hat. */
     async setzeReisenGlobal(v) {
-      const r = await supabase.from("app_settings")
+      const r = await supabase.from("global_flags")
         .upsert({key: "trips_enabled", value: v}, {onConflict: "key"})
         .select("value");
       if (r.error || !r.data?.length) return false;

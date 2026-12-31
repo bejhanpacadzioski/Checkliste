@@ -1,7 +1,7 @@
 {
   "name": "checklists-by-bejhan",
-  "version": "6.7.0",
-  "buildStamp": "31.12.2026, 13:51",
+  "version": "6.7.1",
+  "buildStamp": "31.12.2026, 14:10",
   "private": true,
   "type": "module",
   "scripts": {

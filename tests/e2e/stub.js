@@ -16,7 +16,7 @@ export function standardDaten() {
     /* Der globale Schalter aus 009. In den Tests an, damit die
        bestehenden Prüfungen den Bereich Reisen weiterhin erreichen;
        rechte/bereiche schalten ihn gezielt aus. */
-    app_settings: [
+    global_flags: [
       {key: "trips_enabled", value: true, updated_at: "2026-12-01T10:00:00Z", updated_by: "u1"}
     ],
     profiles: [
