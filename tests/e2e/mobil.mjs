@@ -2,16 +2,16 @@
    Startseite, von der aus abgehakt wird. Beides war einmal kaputt —
    das Scrollen, weil die CSS-Regel auf einen Klassennamen zeigte, den
    es in der Vorlage nicht gibt. */
-import {chromium, devices} from "playwright";
+import {devices} from "playwright";
+import {starteBrowser} from "./browser.js";
 import {stubbe, standardDaten} from "./stub.js";
 
 const BASIS = process.env.BASIS_URL || "http://localhost:8899";
-const CHROME = process.env.CHROME_PATH || "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome";
 
 let fehler = 0;
 const pruefe = (ok, txt) => { console.log((ok ? "  PASS  " : "  FEHL  ") + txt); if (!ok) fehler++; };
 
-const browser = await chromium.launch({executablePath: CHROME});
+const browser = await starteBrowser();
 
 async function handy(daten) {
   const ctx = await browser.newContext({...devices["Pixel 7"]});

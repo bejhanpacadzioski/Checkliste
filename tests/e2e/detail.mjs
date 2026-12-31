@@ -3,16 +3,16 @@
      erst erschien, wenn dort schon etwas stand.
    - Die Emoji-Auswahl lag auf z-index 70 und damit unter der
      Detailansicht (100/101) — sie erschien hinter der Checkliste. */
-import {chromium, devices} from "playwright";
+import {devices} from "playwright";
+import {starteBrowser} from "./browser.js";
 import {stubbe, standardDaten} from "./stub.js";
 
 const BASIS = process.env.BASIS_URL || "http://localhost:8899";
-const CHROME = process.env.CHROME_PATH || "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome";
 
 let fehler = 0;
 const pruefe = (ok, txt) => { console.log((ok ? "  PASS  " : "  FEHL  ") + txt); if (!ok) fehler++; };
 
-const browser = await chromium.launch({executablePath: CHROME});
+const browser = await starteBrowser();
 
 /* Die Kategorien der Beispieldaten haengen an "Päckliste Südtirol" (c1);
    "Wocheneinkauf" (c2) ist leer. Welche Liste geoeffnet wird, entscheidet
