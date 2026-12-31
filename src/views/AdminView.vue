@@ -165,7 +165,8 @@ async function kontoLoeschen(u) {
       <div class="editor-card">
         <div class="kopf">
           <h3 class="settings-h" style="margin:0">Benutzer ({{ nutzer.length }})</h3>
-          <button class="btn btn-primary btn-sm" @click="formularOffen = !formularOffen">
+          <button class="btn btn-sm" :class="formularOffen ? 'btn-ghost' : 'btn-primary'"
+                  @click="formularOffen = !formularOffen">
             {{ formularOffen ? 'Abbrechen' : 'Konto anlegen' }}
           </button>
         </div>
@@ -221,7 +222,7 @@ async function kontoLoeschen(u) {
 .neu .zwei{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
 .neu label{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .neu input,.neu select{display:block;width:100%;margin-top:5px;padding:8px 10px;border:1px solid var(--border);
-  border-radius:9px;background:var(--card);color:var(--fg);font:inherit;font-size:14px;
+  border-radius:9px;background:var(--surface);color:var(--text);font:inherit;font-size:14px;
   text-transform:none;letter-spacing:normal;font-weight:400}
 .neu-fuss{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .neu-fuss p{margin:0;font-size:13px}
@@ -231,9 +232,12 @@ async function kontoLoeschen(u) {
 .user-row em{font-style:normal;font-size:10.5px;font-weight:700;text-transform:uppercase;
   letter-spacing:.05em;color:var(--danger);margin-left:6px}
 .user-row em.ich{color:var(--muted)}
+.user-row select{padding:5px 8px;border:1px solid var(--border);border-radius:8px;
+  background:var(--bg);color:var(--text);font:inherit;font-size:13px}
+.user-row select:disabled{opacity:.5}
 .u-aktionen{display:flex;gap:10px;flex-shrink:0}
 .u-aktionen .btn-plain{font-size:12.5px;color:var(--muted)}
-.u-aktionen .btn-plain:hover{color:var(--fg)}
+.u-aktionen .btn-plain:hover{color:var(--text)}
 .u-aktionen .gefahr:hover{color:var(--danger)}
 @media(max-width:640px){
   .neu .zwei{grid-template-columns:1fr}

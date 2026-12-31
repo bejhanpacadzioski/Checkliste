@@ -196,6 +196,56 @@ console.log("\n=== Benutzerverwaltung ===");
   await page.close();
 }
 
+// ─── Symbolwahl ───────────────────────────────────────────────────────
+console.log("\n=== Symbol ===");
+{
+  const page = await neueSeite();
+  await page.click('.nav-item:has-text("Checklisten")');
+  await page.waitForTimeout(400);
+  await page.click('.cl-card:has-text("Päckliste Südtirol") .cl-title');
+  await page.waitForTimeout(800);
+  await page.click(".sym-btn");
+  await page.waitForTimeout(350);
+  pruefe(await page.isVisible(".ip-raster"), "Symbolauswahl öffnet");
+
+  const alle = await page.locator(".ip-raster button").count();
+  await page.fill(".ip-suche", "reise");
+  await page.waitForTimeout(250);
+  const gefiltert = await page.locator(".ip-raster button").count();
+  pruefe(gefiltert > 0 && gefiltert < alle, "Suche filtert: " + gefiltert + " von " + alle);
+
+  await page.click(".ip-raster button >> nth=0");
+  await page.waitForTimeout(800);
+  const c1 = page.__db.checklists.find(c => c.id === "c1");
+  pruefe(!!c1.icon, "Symbol gespeichert: " + c1.icon);
+  pruefe((await page.textContent(".sym-btn")).trim() === c1.icon, "Symbol steht im Kopf");
+  pruefe(page.__jsFehler.length === 0, "keine JS-Fehler" + (page.__jsFehler[0] ? ": " + page.__jsFehler[0] : ""));
+  await page.close();
+}
+
+// ─── Escape ───────────────────────────────────────────────────────────
+console.log("\n=== Escape ===");
+{
+  const page = await neueSeite();
+  await page.click('.nav-item:has-text("Checklisten")');
+  await page.waitForTimeout(400);
+  await page.click('.cl-card:has-text("Päckliste Südtirol") .cl-title');
+  await page.waitForTimeout(800);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(600);
+  pruefe((await page.locator("#detailOverlay.open").count()) === 0, "Escape schliesst das Detailfenster");
+
+  await page.hover('.cl-card:has-text("Wocheneinkauf")');
+  await page.click('.cl-card:has-text("Wocheneinkauf") button:has-text("Archivieren")');
+  await page.waitForTimeout(350);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(500);
+  pruefe(page.__db.checklists.find(c => c.id === "c2").archived === false,
+    "Escape im Dialog gilt als Abbruch, nicht als Zustimmung");
+  pruefe(page.__jsFehler.length === 0, "keine JS-Fehler" + (page.__jsFehler[0] ? ": " + page.__jsFehler[0] : ""));
+  await page.close();
+}
+
 await browser.close();
 console.log(fehler ? "\n" + fehler + " Prüfung(en) fehlgeschlagen" : "\nAlle Prüfungen bestanden.");
 process.exit(fehler ? 1 : 0);

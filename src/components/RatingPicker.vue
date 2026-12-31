@@ -43,7 +43,7 @@ const kommentar = ref(props.vorhanden?.comment || "");
 .rp-note{font-size:13px;color:var(--muted)}
 label{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 label input{display:block;width:100%;margin-top:5px;padding:9px 11px;border:1px solid var(--border);
-  border-radius:9px;background:var(--bg);color:var(--fg);font:inherit;font-size:14px;
+  border-radius:9px;background:var(--bg);color:var(--text);font:inherit;font-size:14px;
   text-transform:none;letter-spacing:normal;font-weight:400}
 .rp-knoepfe{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
 </style>

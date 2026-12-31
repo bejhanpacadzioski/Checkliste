@@ -1,5 +1,5 @@
 <script setup>
-import {ref, computed, onMounted, watch, nextTick} from "vue";
+import {ref, computed, onMounted, onUnmounted, watch, nextTick} from "vue";
 import {useAuth} from "./stores/auth.js";
 import {useUi} from "./stores/ui.js";
 import {useChecklists} from "./stores/checklists.js";
@@ -45,6 +45,19 @@ const unterPillen = computed(() => {
   if (gruppe.value === "Mehr" && auth.isAdmin) return [{v: "Settings", t: "Einstellungen"}, {v: "Admin", t: "Admin"}];
   return [];
 });
+
+/* Escape schliesst das oberste offene Fenster. Die Reihenfolge ist
+   wichtig: ein Dialog liegt über dem Detailfenster, also muss er
+   zuerst weichen. Ein offener Dialog wartet auf eine Antwort — Escape
+   gilt dort als Abbruch. */
+function aufEscape(e) {
+  if (e.key !== "Escape") return;
+  if (ui.modal) { ui._antwort(null); return; }
+  if (cl.offen) { cl.schliesse(); return; }
+  if (sidebarOffen.value) sidebarOffen.value = false;
+}
+onMounted(() => document.addEventListener("keydown", aufEscape));
+onUnmounted(() => document.removeEventListener("keydown", aufEscape));
 
 /* Aus dem Onboarding heraus: zur Checklistenansicht wechseln und die
    neue Liste gleich aufschlagen. */

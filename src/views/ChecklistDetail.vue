@@ -1,6 +1,7 @@
 <script setup>
 import {ref, computed} from "vue";
 import {starteZiehen} from "../lib/dragSort.js";
+import IconPicker from "../components/IconPicker.vue";
 import {useChecklists} from "../stores/checklists.js";
 import {useUi} from "../stores/ui.js";
 import {useSharing} from "../stores/sharing.js";
@@ -16,6 +17,7 @@ const sharing = useSharing();
 
 const neuerEintrag = ref({});     // katId|"" -> Text
 const zieht = ref(null);          // {katId, index} während des Ziehens
+const symbolOffen = ref(false);
 
 /* Beim Ziehen: Griff festhalten, Ziel aus der Zeigerposition bestimmen
    und erst beim Loslassen speichern. */
@@ -108,6 +110,8 @@ async function pdfExport() {
     <div id="detailPanel" v-if="cl.offen">
       <header class="detail-head">
         <button class="icon-btn" aria-label="Schliessen" @click="cl.schliesse()"><NavIcon name="close" :size="20" /></button>
+        <button class="sym-btn" :title="cl.offen.icon ? 'Symbol ändern' : 'Symbol wählen'"
+                aria-label="Symbol wählen" @click="symbolOffen = true">{{ cl.offen.icon || '＋' }}</button>
         <InlineEdit class="detail-title" :model-value="cl.offen.title"
                     @speichern="t => cl.benenneCheckliste(t)" />
         <div class="detail-actions">
@@ -167,6 +171,13 @@ async function pdfExport() {
         </template>
       </div>
     </div>
+    <div v-if="symbolOffen" class="sym-overlay" @click.self="symbolOffen = false">
+      <div class="sym-fenster">
+        <IconPicker :aktuell="cl.offen?.icon || ''"
+                    @schliessen="symbolOffen = false"
+                    @waehlen="z => { cl.setzeIcon(cl.offen.id, z); symbolOffen = false; }" />
+      </div>
+    </div>
   </div>
 </template>
 
@@ -186,6 +197,13 @@ async function pdfExport() {
 .item-del{background:none;border:none;color:var(--muted);cursor:pointer;opacity:0;transition:opacity .15s;padding:4px}
 .item-row:hover .item-del{opacity:1}
 .item-add{display:flex;gap:6px;margin-top:10px}
+.sym-btn{background:none;border:1px solid var(--border);border-radius:10px;width:34px;height:34px;
+  font-size:18px;line-height:1;cursor:pointer;color:var(--muted);flex-shrink:0}
+.sym-btn:hover{border-color:var(--accent)}
+.sym-overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:70;
+  display:flex;align-items:center;justify-content:center;padding:24px}
+.sym-fenster{background:var(--surface);border-radius:var(--r);width:100%;max-width:420px;
+  box-shadow:0 20px 60px rgba(0,0,0,.25)}
 .griff{background:none;border:none;color:var(--muted);cursor:grab;font-size:15px;line-height:1;
   padding:2px 4px;touch-action:none;opacity:.45;font-family:inherit}
 .griff:hover{opacity:1}

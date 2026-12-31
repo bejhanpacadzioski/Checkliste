@@ -215,10 +215,10 @@ function fristLage(p) {
 .cl-card.aktiv{border-color:var(--accent)}
 .reise{margin-top:26px;padding-top:18px;border-top:1px solid var(--border)}
 .kat{margin-bottom:18px}
-.kat-kopf{display:flex;align-items:center;justify-content:space-between;
+.kat-kopf{display:flex;align-items:center;gap:14px;
   font-size:13px;font-weight:700;margin-bottom:6px}
 .kat-kopf .btn-plain{font-size:12px;color:var(--muted)}
-.angebot{display:flex;gap:14px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--border)}
+.angebot{display:flex;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
 .a-haupt{flex:1;min-width:0}
 .a-name{font-size:14.5px;font-weight:620;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .a-status{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
@@ -227,16 +227,16 @@ function fristLage(p) {
 .frist.abgelaufen{color:var(--danger);font-weight:600}
 .a-notiz{font-size:12.5px;color:var(--muted);margin-top:3px}
 .a-link{display:inline-block;font-size:12.5px;color:var(--accent);margin-top:3px}
-.a-rechts{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0}
+.a-rechts{display:flex;align-items:center;gap:8px;flex-shrink:0}
 .a-note{background:none;border:1px solid var(--border);border-radius:999px;padding:3px 9px;
-  font:inherit;font-size:12px;color:var(--fg);cursor:pointer;white-space:nowrap}
+  font:inherit;font-size:12px;color:var(--text);cursor:pointer;white-space:nowrap}
 .a-note:hover{border-color:var(--accent)}
 .a-rechts select{padding:3px 6px;border:1px solid var(--border);border-radius:7px;
-  background:var(--bg);color:var(--fg);font:inherit;font-size:12px}
+  background:var(--bg);color:var(--text);font:inherit;font-size:12px}
 .a-aktionen{display:flex;gap:2px}
 .overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:60;
   display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
-.fenster{background:var(--card);border-radius:var(--r);width:100%;max-width:520px;
+.fenster{background:var(--surface);border-radius:var(--r);width:100%;max-width:520px;
   box-shadow:0 20px 60px rgba(0,0,0,.25)}
 @media(max-width:640px){
   .overlay{padding:0}.fenster{max-width:none;min-height:100%;border-radius:0}

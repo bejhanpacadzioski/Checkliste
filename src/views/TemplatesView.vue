@@ -157,5 +157,5 @@ async function loesche(t) {
 .ed-text{flex:1;font-size:14px}
 .ed-neu{padding:4px 0 4px 12px}
 .ed-neu input{width:100%;max-width:340px;padding:6px 9px;border:1px dashed var(--border);
-  border-radius:8px;background:transparent;color:var(--fg);font:inherit;font-size:13.5px}
+  border-radius:8px;background:transparent;color:var(--text);font:inherit;font-size:13.5px}
 </style>

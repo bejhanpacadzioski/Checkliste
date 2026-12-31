@@ -65,7 +65,7 @@ const vorname = computed(() => {
 .ob-hero p{color:var(--muted);font-size:14px;margin:0 0 24px;max-width:46ch;line-height:1.55}
 .ob-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));margin-bottom:18px}
 .ob-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:16px;
-  background:var(--card);border:1px solid var(--border);border-radius:var(--r);cursor:pointer;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r);cursor:pointer;
   text-align:left;transition:border-color .15s,transform .15s}
 .ob-card:hover{border-color:var(--accent);transform:translateY(-2px)}
 .ob-icon{font-size:26px}

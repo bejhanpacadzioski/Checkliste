@@ -113,7 +113,7 @@ async function uebernehmen() {
 .lbl{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
   color:var(--muted);margin-bottom:6px}
 .imp-url input{flex:1;padding:10px 12px;border:1px solid var(--border);border-radius:10px;
-  background:var(--bg);color:var(--fg);font:inherit;font-size:14px;min-width:0}
+  background:var(--bg);color:var(--text);font:inherit;font-size:14px;min-width:0}
 .imp-datei{display:block;padding:10px 12px;border:1px dashed var(--border);border-radius:10px;
   color:var(--muted);font-size:14px;cursor:pointer}
 .imp-datei input{display:none}
@@ -122,7 +122,7 @@ async function uebernehmen() {
 .imp-vorschau{margin-top:16px;padding:14px;border:1px solid var(--border);border-radius:var(--r);
   background:var(--bg);max-height:320px;overflow:auto}
 .imp-titel{width:100%;padding:8px 10px;margin-bottom:10px;border:1px solid var(--border);
-  border-radius:8px;background:var(--card);color:var(--fg);font:inherit;font-weight:650}
+  border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-weight:650}
 .imp-kat{font-weight:700;font-size:13px;margin:8px 0 3px}
 .imp-eintrag{padding:2px 0 2px 10px;color:var(--muted);font-size:13px}
 </style>

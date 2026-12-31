@@ -364,6 +364,15 @@ export const useChecklists = defineStore("checklists", {
       return neu.id;
     },
 
+    async setzeIcon(id, zeichen) {
+      const {error} = await supabase.from("checklists").update({icon: zeichen}).eq("id", id);
+      if (error) return false;
+      if (this.offen?.id === id) this.offen.icon = zeichen;
+      const inListe = this.liste.find(c => c.id === id);
+      if (inListe) inListe.icon = zeichen;
+      return true;
+    },
+
     async ladeArchiv() {
       const auth = useAuth();
       this.laedtArchiv = true;

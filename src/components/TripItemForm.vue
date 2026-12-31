@@ -90,7 +90,7 @@ function absenden() {
 .tf h3{font-size:18px;font-weight:700;margin:0 0 4px}
 label{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 input,select{display:block;width:100%;margin-top:5px;padding:9px 11px;border:1px solid var(--border);
-  border-radius:9px;background:var(--bg);color:var(--fg);font:inherit;font-size:14px;
+  border-radius:9px;background:var(--bg);color:var(--text);font:inherit;font-size:14px;
   text-transform:none;letter-spacing:normal;font-weight:400}
 .zwei{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fehler{color:var(--danger);font-size:13px;margin:0}

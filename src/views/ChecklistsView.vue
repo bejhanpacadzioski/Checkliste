@@ -147,7 +147,7 @@ async function loeschen(c) {
         <div v-for="c in cl.liste" :key="c.id" class="cl-card" @click="cl.oeffne(c.id)">
           <div class="cl-ring"><ProgressRing :pct="fortschritt(c.id).prozent" /></div>
           <div class="cl-body">
-            <div class="cl-title">{{ c.title }}</div>
+            <div class="cl-title"><span v-if="c.icon" class="cl-sym">{{ c.icon }}</span>{{ c.title }}</div>
             <div class="cl-desc">{{ c.description || 'Keine Beschreibung' }}</div>
             <div class="cl-meta">
               <span>{{ fortschritt(c.id).erledigt }}/{{ fortschritt(c.id).gesamt }} erledigt</span>
@@ -192,7 +192,7 @@ async function loeschen(c) {
         <div v-else class="cl-grid">
           <div v-for="a in cl.archiv" :key="a.id" class="cl-card">
             <div class="cl-body">
-              <div class="cl-title">{{ a.title }}</div>
+              <div class="cl-title"><span v-if="a.icon" class="cl-sym">{{ a.icon }}</span>{{ a.title }}</div>
               <div class="cl-desc">{{ a.description || 'Keine Beschreibung' }}</div>
               <div class="cl-meta">
                 <span class="cl-date">archiviert am {{ fmtD(a.deleted_at) }}</span>
@@ -221,8 +221,9 @@ async function loeschen(c) {
 .badge-owner{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--muted)}
 .imp-overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:60;
   display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
-.imp-fenster{background:var(--card);border-radius:var(--r);width:100%;max-width:560px;
+.imp-fenster{background:var(--surface);border-radius:var(--r);width:100%;max-width:560px;
   box-shadow:0 20px 60px rgba(0,0,0,.25)}
 @media(max-width:640px){.imp-overlay{padding:0}.imp-fenster{max-width:none;min-height:100%;border-radius:0}}
+.cl-sym{margin-right:7px}
 .archiv{margin-top:28px;padding-top:18px;border-top:1px solid var(--border)}
 </style>
