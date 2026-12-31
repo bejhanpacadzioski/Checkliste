@@ -98,13 +98,16 @@ export async function stubbe(page, daten = standardDaten(), opts = {}) {
   page.__db = daten;
   page.__calls = [];
 
-  await page.addInitScript(({basis, projekt, nutzer}) => {
-    const token = {
-      access_token: "test-token", token_type: "bearer", expires_in: 3600,
-      expires_at: Math.floor(Date.now() / 1000) + 3600,
-      refresh_token: "test-refresh", user: nutzer
-    };
-    try { localStorage.setItem("sb-" + projekt + "-auth-token", JSON.stringify(token)); } catch (e) {}
+  await page.addInitScript(({basis, projekt, nutzer, abgemeldet}) => {
+    // abgemeldet: kein Token hinterlegen, damit die Anmeldemaske kommt
+    if (!abgemeldet) {
+      const token = {
+        access_token: "test-token", token_type: "bearer", expires_in: 3600,
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        refresh_token: "test-refresh", user: nutzer
+      };
+      try { localStorage.setItem("sb-" + projekt + "-auth-token", JSON.stringify(token)); } catch (e) {}
+    }
     /* Der Service Worker würde jede Anfrage selbst noch einmal abschicken
        und damit an Playwrights Abfangmechanismus vorbei ins echte Netz
        gehen. Im Test bleibt er deshalb aus. */
@@ -114,7 +117,7 @@ export async function stubbe(page, daten = standardDaten(), opts = {}) {
       });
     } catch (e) {}
     void basis;
-  }, {basis: BASIS, projekt: PROJEKT, nutzer: NUTZER});
+  }, {basis: BASIS, projekt: PROJEKT, nutzer: NUTZER, abgemeldet: !!opts.abgemeldet});
 
   await page.route(BASIS + "/**", async route => {
     const req = route.request();
@@ -138,7 +141,10 @@ export async function stubbe(page, daten = standardDaten(), opts = {}) {
       return json({message: "Testfehler"}, 500);
     }
 
-    if (url.pathname.startsWith("/auth/v1/user")) return json(nutzerAntwort());
+    if (url.pathname.startsWith("/auth/v1/user")) {
+      if (opts.abgemeldet) return json({message: "Invalid token"}, 401);
+      return json(nutzerAntwort());
+    }
     if (url.pathname.startsWith("/auth/v1/token")) return json({...{access_token: "t", refresh_token: "r", expires_in: 3600}, user: nutzerAntwort()});
     if (url.pathname.startsWith("/auth/v1/logout")) return route.fulfill({status: 204, headers: CORS, body: ""});
 

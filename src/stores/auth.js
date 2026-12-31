@@ -1,5 +1,6 @@
 import {defineStore} from "pinia";
 import {supabase} from "../lib/supabase.js";
+import {pruefePasswort} from "../lib/passwort.js";
 
 /* Serverfehler in Sätze übersetzen, die man auch ohne Fachkenntnis
    versteht. Supabase meldet englische Zeichenketten; die Zuordnung
@@ -111,7 +112,8 @@ export const useAuth = defineStore("auth", {
     async signup(name, email, pw, pw2) {
       if (!name) return "Bitte gib deinen Namen ein.";
       if (!email) return "Bitte gib deine E-Mail-Adresse ein.";
-      if (pw.length < 8) return "Das Passwort muss mindestens 8 Zeichen lang sein.";
+      const schwach = pruefePasswort(pw);
+      if (schwach) return schwach;
       if (pw !== pw2) return "Die Passw\u00f6rter stimmen nicht \u00fcberein.";
       const {data, error} = await supabase.auth.signUp({
         email, password: pw,
@@ -131,13 +133,36 @@ export const useAuth = defineStore("auth", {
     },
 
     async recovery(pw, pw2) {
-      if (pw.length < 8) return "Das Passwort muss mindestens 8 Zeichen lang sein.";
+      const schwach = pruefePasswort(pw);
+      if (schwach) return schwach;
       if (pw !== pw2) return "Die Passw\u00f6rter stimmen nicht \u00fcberein.";
       const {error} = await supabase.auth.updateUser({password: pw});
       if (error) return authErr(error);
       history.replaceState(null, "", location.pathname);
       await this.ladeProfil();
       return null;
+    },
+
+    /* Anmeldung über Google.
+
+       Der Browser verlässt dabei die Seite und kommt mit den Daten im
+       Adressteil zurück; supabase-js liest sie beim Start aus. Darum
+       gibt es hier nichts abzuwarten — nur einen Fehler zu melden,
+       falls die Weiterleitung gar nicht erst zustande kommt.
+
+       redirectTo muss in Supabase unter Authentication → URL
+       Configuration als erlaubte Adresse eingetragen sein, sonst
+       landet die Person nach der Anmeldung auf der Startadresse des
+       Projekts statt wieder in der App. */
+    async mitGoogle() {
+      const {error} = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: location.origin + location.pathname,
+          queryParams: {prompt: "select_account"}
+        }
+      });
+      return error ? authErr(error) : null;
     },
 
     async logout() {

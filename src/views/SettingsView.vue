@@ -2,6 +2,7 @@
 import {ref, watch} from "vue";
 import {useAuth} from "../stores/auth.js";
 import {useUi} from "../stores/ui.js";
+import {pruefePasswort, PASSWORT_HINWEIS} from "../lib/passwort.js";
 import {supabase} from "../lib/supabase.js";
 import {APP_VERSION, APP_BUILD} from "../lib/version.js";
 
@@ -21,11 +22,12 @@ async function speichereName() {
 
 async function passwortAendern() {
   const pw = await ui.frageText({
-    titel: "Passwort ändern", sub: "Mindestens 8 Zeichen.",
+    titel: "Passwort ändern", sub: PASSWORT_HINWEIS,
     input: {label: "Neues Passwort", placeholder: "••••••••"}
   });
   if (!pw) return;
-  if (pw.length < 8) { ui.zeigeToast("Das Passwort muss mindestens 8 Zeichen lang sein"); return; }
+  const schwach = pruefePasswort(pw);
+  if (schwach) { ui.zeigeToast(schwach); return; }
   const {error} = await supabase.auth.updateUser({password: pw});
   ui.zeigeToast(error ? "Fehlgeschlagen: " + error.message : "Passwort geändert");
 }

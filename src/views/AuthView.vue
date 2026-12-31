@@ -2,6 +2,7 @@
 import {ref, computed} from "vue";
 import {useAuth} from "../stores/auth.js";
 import {APP_VERSION, APP_BUILD} from "../lib/version.js";
+import {PASSWORT_HINWEIS} from "../lib/passwort.js";
 
 const auth = useAuth();
 const name = ref(""), email = ref(""), pw = ref(""), pw2 = ref("");
@@ -32,6 +33,16 @@ async function absenden() {
     else if (auth.modus === "forgot") zeige(await auth.forgot(email.value.trim()));
     else if (auth.modus === "recovery") zeige(await auth.recovery(pw.value, pw2.value));
   } finally { laeuft.value = false; }
+}
+
+/* laeuft bleibt hier absichtlich gesetzt: gelingt die Weiterleitung,
+   verlaesst der Browser die Seite ohnehin. Nur im Fehlerfall wird der
+   Knopf wieder frei. */
+async function mitGoogle() {
+  if (laeuft.value) return;
+  laeuft.value = true;
+  const fehler = await auth.mitGoogle();
+  if (fehler) { zeige(fehler); laeuft.value = false; }
 }
 </script>
 
@@ -69,6 +80,9 @@ async function absenden() {
           <input v-model="pw" type="password"
                  :autocomplete="auth.modus === 'login' ? 'current-password' : 'new-password'"
                  placeholder="••••••••">
+          <p v-if="auth.modus === 'signup' || auth.modus === 'recovery'" class="pw-hinweis">
+            {{ PASSWORT_HINWEIS }}
+          </p>
         </div>
 
         <div class="form-group" v-if="auth.modus === 'signup' || auth.modus === 'recovery'">
@@ -79,6 +93,19 @@ async function absenden() {
         <button class="btn btn-primary" type="submit" :disabled="laeuft">{{ titel }}</button>
       </form>
 
+      <template v-if="auth.modus === 'login' || auth.modus === 'signup'">
+        <div class="trenner"><span>oder</span></div>
+        <button class="btn-google" type="button" :disabled="laeuft" @click="mitGoogle">
+          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.8-2.1 5.1-4.4 6.700v5.6h7.1c4.2-3.8 6.6-9.5 6.6-16.3z"/>
+            <path fill="#34A853" d="M24 46c6 0 11-2 14.6-5.4l-7.1-5.6c-2 1.3-4.5 2.1-7.5 2.1-5.8 0-10.7-3.9-12.4-9.1H4.2v5.8C7.8 41.1 15.3 46 24 46z"/>
+            <path fill="#FBBC05" d="M11.6 28c-.4-1.3-.7-2.6-.7-4s.3-2.7.7-4v-5.8H4.2C2.8 17.1 2 20.4 2 24s.8 6.9 2.2 9.8l7.4-5.8z"/>
+            <path fill="#EA4335" d="M24 10.9c3.3 0 6.2 1.1 8.5 3.3l6.3-6.3C35 4.3 30 2 24 2 15.3 2 7.8 6.9 4.2 14.2l7.4 5.8c1.7-5.2 6.6-9.1 12.4-9.1z"/>
+          </svg>
+          Mit Google anmelden
+        </button>
+      </template>
+
       <button class="link-btn" v-if="auth.modus === 'login'" @click="setzeModus('forgot')">Passwort vergessen?</button>
       <button class="link-btn" v-if="auth.modus === 'forgot'" @click="setzeModus('login')">Zurück zur Anmeldung</button>
 
@@ -87,3 +114,16 @@ async function absenden() {
     </div>
   </div>
 </template>
+
+<style scoped>
+.pw-hinweis{font-size:11.5px;line-height:1.45;color:var(--muted);margin:6px 2px 0}
+.trenner{display:flex;align-items:center;gap:10px;margin:16px 0 12px;
+  font-size:12px;color:var(--muted)}
+.trenner::before,.trenner::after{content:"";flex:1;height:1px;background:var(--border)}
+.btn-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
+  padding:11px 14px;border:1px solid var(--border);border-radius:11px;background:var(--surface);
+  color:var(--text);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;
+  transition:border-color .15s,background .15s}
+.btn-google:hover:not(:disabled){border-color:var(--accent)}
+.btn-google:disabled{opacity:.6;cursor:default}
+</style>
