@@ -33,6 +33,20 @@ returns boolean language sql stable security definer set search_path = public as
 $$;
 
 -- 3) Neu: wer über die Liste selbst bestimmt — löschen und weitergeben
+--
+-- Achtung: Unter diesem Namen gab es bereits eine Funktion mit ganz
+-- anderer Bedeutung — "Besitzer ODER Admin":
+--
+--   can_manage_checklist(cl uuid)
+--     → owner_id = auth.uid() or is_super_admin() or is_org_admin(...)
+--
+-- Seit 005 Admins den Blick in fremde Checklisten entzogen wurde, ist
+-- sie verwaist: geprüft gegen alle Regeln, alle übrigen Funktionen und
+-- den gesamten App-Quellcode — kein einziger Treffer. Sie wird daher
+-- entfernt und durch die Freigabe-Bedeutung ersetzt. Der Parametername
+-- ändert sich, deshalb reicht CREATE OR REPLACE nicht.
+drop function if exists public.can_manage_checklist(uuid);
+
 create or replace function public.can_manage_checklist(p_checklist uuid)
 returns boolean language sql stable security definer set search_path = public as $$
   select p_checklist is not null and (
