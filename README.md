@@ -73,6 +73,33 @@ der Client kann sie nicht umgehen.
   mit Inhalten verknüpfen, bevor ihr Inhaber zustimmen kann).
 * Die Rolle „Admin“ verwaltet Personen und Rollen, nicht deren Inhalte.
 
+## Anmeldung
+
+Zwei Wege: E-Mail mit Passwort, und Google.
+
+Die Passwortregeln stehen in `src/lib/passwort.js` und müssen zu den
+Supabase-Einstellungen unter *Authentication → Sign In / Providers →
+Email* passen. Der Server entscheidet; die Prüfung im Client sagt nur
+vorher, was fehlt, statt die Person in eine Serverfehlermeldung laufen
+zu lassen. Ändert sich die Einstellung dort, ändere die Datei mit.
+
+Google einrichten — drei Stellen, in dieser Reihenfolge:
+
+1. **Google Cloud Console** → *APIs & Dienste → Anmeldedaten* → OAuth-
+   Client-ID erstellen, Typ *Webanwendung*. Als autorisierten
+   Weiterleitungs-URI eintragen:
+   `https://hcxqhyswdaycfnxivhnm.supabase.co/auth/v1/callback`
+   Danach Client-ID und Client-Secret kopieren.
+2. **Supabase** → *Authentication → Sign In / Providers → Google* →
+   einschalten, beides einfügen, speichern.
+3. **Supabase** → *Authentication → URL Configuration* → die Adresse
+   der App unter *Redirect URLs* eintragen, sonst landet man nach der
+   Anmeldung nicht wieder in der App.
+
+Im Code ist nichts weiter zu tun: der Knopf ruft `auth.mitGoogle()`,
+und `handle_new_user` übernimmt den Namen aus den Google-Daten
+(`full_name` beziehungsweise `name`).
+
 ## Migrationen
 
 Die Dateien in `sql/` sind idempotent und werden der Reihe nach angewendet.

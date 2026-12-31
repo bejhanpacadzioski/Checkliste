@@ -164,7 +164,16 @@ console.log("\n=== Benutzerverwaltung ===");
   await page.waitForTimeout(400);
   pruefe((await page.textContent(".neu-fuss .schlecht")).includes("8 Zeichen"), "zu kurzes Passwort wird abgelehnt");
 
+  // Lang genug, aber ohne Ziffer und Sonderzeichen: der Server würde es
+  // ablehnen, also sagt es die App vorher.
   await page.fill('.neu input[type=password]', "einlangesPasswort");
+  await page.click('.neu button[type=submit]');
+  await page.waitForTimeout(400);
+  pruefe(/Ziffer/.test(await page.textContent(".neu-fuss .schlecht")),
+    "Passwort ohne Ziffer wird abgelehnt");
+
+  // muss den Serverregeln genügen: Gross, klein, Ziffer, Sonderzeichen
+  await page.fill('.neu input[type=password]', "Sommer2026!");
   await page.click('.neu button[type=submit]');
   await page.waitForTimeout(1000);
   pruefe(page.__db.profiles.some(p => p.email === "neu@beispiel.ch"), "Konto angelegt");
@@ -242,6 +251,54 @@ console.log("\n=== Escape ===");
   await page.waitForTimeout(500);
   pruefe(page.__db.checklists.find(c => c.id === "c2").archived === false,
     "Escape im Dialog gilt als Abbruch, nicht als Zustimmung");
+  pruefe(page.__jsFehler.length === 0, "keine JS-Fehler" + (page.__jsFehler[0] ? ": " + page.__jsFehler[0] : ""));
+  await page.close();
+}
+
+// ─── Anmeldung: Passwortregeln und Google-Knopf ──────────────────────
+console.log("\n=== Anmeldung ===");
+{
+  const page = await browser.newPage({viewport: {width: 1280, height: 950}});
+  page.__jsFehler = [];
+  page.on("pageerror", e => page.__jsFehler.push(e.message));
+  await stubbe(page, undefined, {abgemeldet: true});
+  await page.goto(BASIS + "/index.html");
+  await page.waitForTimeout(1200);
+
+  pruefe(await page.isVisible("#loginScreen"), "Anmeldemaske erscheint");
+  pruefe(await page.isVisible(".btn-google"), "Google-Knopf ist da");
+
+  await page.click('.auth-tab:has-text("Registrieren")');
+  await page.waitForTimeout(300);
+  pruefe((await page.textContent(".pw-hinweis")).includes("Sonderzeichen"),
+    "Passwortregeln stehen unter dem Feld");
+
+  await page.locator('.form-group:has-text("Name") input').fill("Neue Person");
+  await page.fill('input[type=email]', "neu@beispiel.ch");
+  await page.locator('input[type=password]').first().fill("passwort123");
+  await page.locator('input[type=password]').nth(1).fill("passwort123");
+  await page.click('button[type=submit]');
+  await page.waitForTimeout(600);
+  const m = await page.textContent("#loginMsg");
+  pruefe(/Grossbuchstabe/.test(m) && /Sonderzeichen/.test(m),
+    "schwaches Passwort wird vor dem Absenden erklärt: " + JSON.stringify(m));
+  pruefe(!page.__calls.some(c => c.pfad.includes("/auth/v1/signup")),
+    "schwaches Passwort wird gar nicht erst abgeschickt");
+
+  /* signInWithOAuth leitet den Browser weiter, statt eine Anfrage zu
+     schicken. Die Weiterleitung wird darum abgebrochen — sonst wäre die
+     Seite weg und nichts mehr prüfbar. */
+  let ziel = null;
+  await page.route("**/auth/v1/authorize**", route => {
+    ziel = route.request().url();
+    return route.abort();
+  });
+  await page.click(".btn-google");
+  await page.waitForTimeout(1200);
+  pruefe(ziel != null, "Klick startet eine Weiterleitung");
+  pruefe(ziel != null && ziel.includes("provider=google"), "und zwar zu Google");
+  pruefe(ziel != null && /redirect_to=/.test(ziel), "mit Rücksprungadresse in die App");
+
   pruefe(page.__jsFehler.length === 0, "keine JS-Fehler" + (page.__jsFehler[0] ? ": " + page.__jsFehler[0] : ""));
   await page.close();
 }

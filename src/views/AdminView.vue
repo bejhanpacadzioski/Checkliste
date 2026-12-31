@@ -5,6 +5,7 @@ import {useAuth} from "../stores/auth.js";
 import {useUi} from "../stores/ui.js";
 import {legeKontoAn, loescheKonto, setzeSperre, setzePasswort} from "../lib/adminApi.js";
 import {istEmail, normEmail} from "../lib/format.js";
+import {pruefePasswort, PASSWORT_HINWEIS} from "../lib/passwort.js";
 
 /* Der Admin-Bereich verwaltet Personen und Rollen — nicht deren Inhalte.
 
@@ -74,7 +75,8 @@ async function anlegen() {
 
   if (!name || !email || !pw) { meldung.value = "Name, E-Mail und Passwort sind erforderlich."; return; }
   if (!istEmail(email)) { meldung.value = "Diese E-Mail-Adresse ist nicht gültig."; return; }
-  if (pw.length < 8) { meldung.value = "Das Passwort braucht mindestens 8 Zeichen."; return; }
+  const schwach = pruefePasswort(pw);
+  if (schwach) { meldung.value = schwach; return; }
 
   ui.zeigeLader("Lege Konto an…");
   const r = await legeKontoAn({email, passwort: pw, name, orgId: auth.orgId, rolle: neuesKonto.value.rolle});
@@ -112,11 +114,12 @@ async function schalteSperre(u) {
 async function neuesPasswort(u) {
   const pw = await ui.frageText({
     titel: "Passwort setzen",
-    sub: "Für " + (u.display_name || u.email) + ". Mindestens 8 Zeichen.",
+    sub: "Für " + (u.display_name || u.email) + ". " + PASSWORT_HINWEIS,
     input: {label: "Neues Passwort", typ: "password", placeholder: "••••••••"}
   });
   if (!pw) return;
-  if (pw.length < 8) { ui.zeigeToast("Das Passwort braucht mindestens 8 Zeichen"); return; }
+  const schwach2 = pruefePasswort(pw);
+  if (schwach2) { ui.zeigeToast(schwach2); return; }
   ui.zeigeLader("Speichere…");
   const r = await setzePasswort(u.id, pw);
   ui.schliesseLader();
