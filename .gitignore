@@ -1,0 +1,7 @@
+node_modules/
+.DS_Store
+*.log
+
+# Playwright-Spuren und Testausgaben
+test-results/
+playwright-report/

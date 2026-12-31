@@ -1,0 +1,51 @@
+name: Tests
+
+# Läuft bei jedem Push und jedem Pull Request. Bisher gab es keine
+# automatische Prüfung: ob eine Änderung etwas kaputt macht, zeigte sich
+# erst in der laufenden App. Das ist der Punkt, der sich am stärksten
+# bemerkbar macht, sobald mehr als eine Person am Code arbeitet.
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - run: npm ci
+
+      - name: Unit-Tests
+        run: npm run test
+
+      - name: Bauen
+        run: npm run build
+
+      # Der gebaute Stand liegt im Repo, weil GitHub Pages vom Branch
+      # ausliefert. Weicht er vom Quellcode ab, wurde das Bauen vor dem
+      # Commit vergessen — dann zeigt die Seite etwas anderes als der Code.
+      - name: Gebauter Stand ist aktuell
+        run: |
+          if [ -n "$(git status --porcelain index.html assets sw.js manifest.json)" ]; then
+            echo "::error::Der gebaute Stand im Repo passt nicht zum Quellcode."
+            echo "Bitte 'npm run build' ausführen und das Ergebnis mitcommitten."
+            git --no-pager diff --stat index.html assets sw.js manifest.json
+            exit 1
+          fi
+          echo "Gebauter Stand stimmt mit dem Quellcode überein."
+
+      - name: Browser installieren
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser-Tests
+        run: |
+          npx http-server . -p 8899 --silent &
+          npx wait-on http://localhost:8899/index.html -t 30000
+          node tests/e2e/smoke.mjs

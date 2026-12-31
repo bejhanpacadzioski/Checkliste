@@ -1,0 +1,157 @@
+<script setup>
+import {ref, computed} from "vue";
+import {useChecklists} from "../stores/checklists.js";
+import {useUi} from "../stores/ui.js";
+import {useSharing} from "../stores/sharing.js";
+import {printWithFilename, buildCheckboxPdf, downloadBytes} from "../lib/pdf.js";
+import {pdfFileName, pct} from "../lib/format.js";
+import NavIcon from "../components/NavIcon.vue";
+import InlineEdit from "../components/InlineEdit.vue";
+import ProgressRing from "../components/ProgressRing.vue";
+
+const cl = useChecklists();
+const ui = useUi();
+const sharing = useSharing();
+
+const neuerEintrag = ref({});     // katId|"" -> Text
+const prozent = computed(() => pct(cl.detailErledigt, cl.detailGesamt));
+
+function bloecke() {
+  const b = [];
+  if (cl.ohneKategorie.length) b.push({id: "", titel: "Ohne Kategorie", eintraege: cl.ohneKategorie, kat: null});
+  cl.kategorien.forEach(k => b.push({id: k.id, titel: k.title, eintraege: cl.eintraegeNachKat[k.id] || [], kat: k}));
+  return b;
+}
+
+async function eintragHinzu(katId) {
+  const t = (neuerEintrag.value[katId] || "").trim();
+  if (!t) return;
+  neuerEintrag.value[katId] = "";
+  await cl.fuegeEintragHinzu(katId || null, t);
+}
+
+async function kategorieHinzu() {
+  const t = await ui.frageText({titel: "Neue Kategorie", input: {label: "Name", placeholder: "z.B. Kleidung"}});
+  if (t) await cl.fuegeKategorieHinzu(t);
+}
+
+async function kategorieLoeschen(kat) {
+  const anzahl = (cl.eintraegeNachKat[kat.id] || []).length;
+  const ok = await ui.frage({
+    titel: "Kategorie löschen?",
+    sub: anzahl
+      ? "„" + kat.title + "“ und " + anzahl + (anzahl === 1 ? " Eintrag" : " Einträge") + " werden gelöscht."
+      : "„" + kat.title + "“ wird gelöscht.",
+    confirmLabel: "Löschen", danger: true
+  });
+  if (ok) await cl.loescheKategorie(kat);
+}
+
+/* Ein Knopf, dann die Frage: zwei Knöpfe nebeneinander mussten den
+   Unterschied in ein Wort pressen, was sich schief las. */
+async function pdfExport() {
+  const art = await ui.frageWahl({
+    titel: "PDF Export",
+    sub: "Soll sich die Liste im PDF anhaken lassen?",
+    options: [
+      {value: "form", label: "Ja, mit anklickbaren Kästchen",
+       desc: "Die Kästchen lassen sich im PDF selbst anhaken, etwa unterwegs auf dem Handy."},
+      {value: "print", label: "Nein, nur zum Ansehen und Drucken",
+       desc: "Die kompakte Übersicht über die Druckfunktion."}
+    ]
+  });
+  if (art === "print") { printWithFilename(cl.offen.title); return; }
+  if (art !== "form") return;
+
+  ui.zeigeLader("Bereite PDF vor…");
+  try {
+    const bytes = await buildCheckboxPdf(cl.pdfDaten());
+    downloadBytes(bytes, pdfFileName(cl.offen.title) + ".pdf");
+    ui.zeigeToast("PDF zum Abhaken erstellt");
+  } catch {
+    ui.zeigeToast("PDF konnte nicht erstellt werden");
+  } finally { ui.schliesseLader(); }
+}
+</script>
+
+<template>
+  <div id="detailOverlay" :class="{open: !!cl.offen}" @click.self="cl.schliesse()">
+    <div id="detailPanel" v-if="cl.offen">
+      <header class="detail-head">
+        <button class="icon-btn" aria-label="Schliessen" @click="cl.schliesse()"><NavIcon name="close" :size="20" /></button>
+        <InlineEdit class="detail-title" :model-value="cl.offen.title"
+                    @speichern="t => cl.benenneCheckliste(t)" />
+        <div class="detail-actions">
+          <button class="btn btn-ghost btn-sm" title="Teilen" @click="sharing.oeffne(cl.offen.id)">
+            <NavIcon name="share" :size="14" /><span class="btn-label">Teilen</span>
+          </button>
+          <button class="btn btn-ghost btn-sm" title="Als PDF exportieren" @click="pdfExport">
+            <NavIcon name="pdf" :size="14" /><span class="btn-label">PDF Export</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="detail-progress">
+        <ProgressRing :pct="prozent" />
+        <span>{{ cl.detailErledigt }} von {{ cl.detailGesamt }} erledigt</span>
+      </div>
+
+      <div id="detailBody">
+        <div v-if="cl.laedtDetail" style="display:flex;justify-content:center;padding:48px"><div class="spinner"></div></div>
+
+        <template v-else>
+          <section v-for="b in bloecke()" :key="b.id || 'ohne'" class="cat-block">
+            <div class="cat-header">
+              <InlineEdit v-if="b.kat" class="cat-title" :model-value="b.titel"
+                          @speichern="t => cl.benenneKategorie(b.kat, t)" />
+              <span v-else class="cat-title">{{ b.titel }}</span>
+              <button v-if="b.kat" class="cat-del-btn" aria-label="Kategorie löschen" @click="kategorieLoeschen(b.kat)">
+                <NavIcon name="trash" :size="14" />
+              </button>
+            </div>
+
+            <div v-for="it in b.eintraege" :key="it.id" class="item-row">
+              <input type="checkbox" :checked="it.is_checked" @change="cl.schalteEintrag(it)">
+              <InlineEdit class="item-label" :class="{done: it.is_checked}" :model-value="it.title"
+                          @speichern="t => cl.benenneEintrag(it, t)" />
+              <button class="item-del" aria-label="Eintrag löschen" @click="cl.loescheEintrag(it, b.kat ? b.kat.id : null)">
+                <NavIcon name="trash" :size="13" />
+              </button>
+            </div>
+
+            <form class="item-add" @submit.prevent="eintragHinzu(b.id)">
+              <input v-model="neuerEintrag[b.id]" type="text" placeholder="Eintrag hinzufügen…">
+              <button type="submit" class="btn btn-ghost btn-sm"><NavIcon name="plus" :size="13" /></button>
+            </form>
+          </section>
+
+          <button class="btn btn-ghost btn-sm" style="margin-top:14px" @click="kategorieHinzu">
+            <NavIcon name="plus" :size="13" />Kategorie hinzufügen
+          </button>
+        </template>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.detail-head{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.detail-title{font-size:19px;font-weight:700;flex:1;min-width:140px;border:none;background:none;color:var(--text);font-family:inherit}
+.detail-actions{display:flex;gap:6px}
+.detail-progress{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--border);font-size:13px;color:var(--muted)}
+#detailBody{padding:18px 20px 90px}
+.cat-block{margin-bottom:22px}
+.cat-header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.cat-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--accent);flex:1;
+  border:none;background:none;font-family:inherit}
+.item-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)}
+.item-label{flex:1;font-size:14.5px;border:none;background:none;color:var(--text);font-family:inherit}
+.item-label.done{text-decoration:line-through;color:var(--muted)}
+.item-del{background:none;border:none;color:var(--muted);cursor:pointer;opacity:0;transition:opacity .15s;padding:4px}
+.item-row:hover .item-del{opacity:1}
+.item-add{display:flex;gap:6px;margin-top:10px}
+.item-add input{flex:1;padding:8px 11px;border:1px solid var(--border);border-radius:9px;background:var(--bg);
+  color:var(--text);font-size:14px;font-family:inherit;outline:none}
+/* Ohne Hover (Touch) bliebe das Löschsymbol unsichtbar. */
+@media(hover:none){.item-del{opacity:.7}}
+</style>
