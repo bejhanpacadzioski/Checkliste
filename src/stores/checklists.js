@@ -20,8 +20,21 @@ export const useChecklists = defineStore("checklists", {
     limit: SEITENGROESSE,
     gesamt: 0,
     liste: [],
-    fortschritt: {},        // id -> {erledigt, gesamt}
+    fortschritt: {},        // id -> {erledigt, gesamt}, zum gerade gewählten Reiter
     naechste: [],           // offene Einträge quer über alle Listen
+
+    /* Die Startseite hat einen eigenen Satz Zahlen.
+
+       Vorher rechnete sie mit `liste` und `fortschritt`, und darin
+       steht, je nach Reiter, mal die eigene, mal die geteilte Liste.
+       Wer einmal auf „Geteilt mit mir“ war, sah auf der Startseite
+       fremde Einträge und fremde Kacheln. Dasselbe geschah beim
+       Suchen und beim Nachladen: die Startseite zeigte dann nur noch
+       die Treffer. Sie wird jetzt ausschliesslich aus den eigenen,
+       ungefilterten Listen gefüllt. */
+    startListe: [],
+    startFortschritt: {},
+    startNaechste: [],
     laedtListe: false,
 
     offen: null,            // geöffnete Checkliste (Detail)
@@ -74,7 +87,17 @@ export const useChecklists = defineStore("checklists", {
       this.laedtListe = true;
       try {
         this.tab === "shared" ? await this._ladeGeteilte(auth) : await this._ladeEigene(auth);
-        await this._ladeFortschritt(this.liste.map(c => c.id));
+        const {fortschritt, naechste} = await this._ladeFortschritt(this.liste.map(c => c.id));
+        this.fortschritt = fortschritt;
+        this.naechste = naechste;
+        /* Nur der ungefilterte Blick auf die eigenen Listen taugt für
+           die Startseite — nicht der Reiter „Geteilt mit mir“, nicht
+           ein Suchergebnis. */
+        if (this.tab === "mine" && !this.suche) {
+          this.startListe = this.liste;
+          this.startFortschritt = fortschritt;
+          this.startNaechste = naechste;
+        }
       } finally { this.laedtListe = false; }
     },
 
@@ -120,10 +143,9 @@ export const useChecklists = defineStore("checklists", {
        Startseite. Sie werden hier gleich mitgenommen, statt sie später
        noch einmal zu holen — die Zeilen sind ohnehin schon da. */
     async _ladeFortschritt(ids) {
-      this.fortschritt = {};
-      this.naechste = [];
-      if (!ids.length) return;
-      ids.forEach(id => { this.fortschritt[id] = {erledigt: 0, gesamt: 0}; });
+      const fortschritt = {};
+      if (!ids.length) return {fortschritt, naechste: []};
+      ids.forEach(id => { fortschritt[id] = {erledigt: 0, gesamt: 0}; });
       const {data: cats} = await supabase.from("checklist_categories")
         .select("id,checklist_id,sort_order").in("checklist_id", ids);
       const katZuCl = Object.fromEntries((cats || []).map(c => [c.id, c.checklist_id]));
@@ -139,7 +161,7 @@ export const useChecklists = defineStore("checklists", {
 
       const offen = [];
       const nimm = (clId, it, rang) => {
-        const f = this.fortschritt[clId];
+        const f = fortschritt[clId];
         if (!f) return;
         f.gesamt++;
         if (it.is_checked) f.erledigt++;
@@ -152,7 +174,23 @@ export const useChecklists = defineStore("checklists", {
       /* Reihenfolge wie in der Liste selbst: erst nach Kategorie, dann
          nach Position innerhalb der Kategorie. */
       offen.sort((a, b) => (a._rang - b._rang) || ((a.sort_order || 0) - (b.sort_order || 0)));
-      this.naechste = offen;
+      return {fortschritt, naechste: offen};
+    },
+
+    /* Eine Freigabe an sich selbst beenden.
+
+       Die Datenbank lässt das über eine eigene Regel zu: wer in
+       shared_with steht, darf seine eigene Zeile löschen. Das Löschen
+       trifft nur diese eine Zeile — die Checkliste selbst und die
+       Freigaben an andere bleiben unberührt. */
+    async verlasseFreigabe(clId) {
+      const auth = useAuth();
+      const r = await supabase.from("checklist_shares").delete()
+        .eq("checklist_id", clId).eq("shared_with", auth.user.id).select("id");
+      if (r.error || !r.data?.length) return false;
+      if (this.offen && this.offen.id === clId) this.schliesse();
+      await this.ladeListe();
+      return true;
     },
 
     /* Einen Eintrag von der Startseite aus abhaken. Die Zählerstände
@@ -165,8 +203,13 @@ export const useChecklists = defineStore("checklists", {
       }).eq("id", eintrag.id);
       if (r.error) return false;
 
-      const f = this.fortschritt[eintrag._cl];
-      if (f) f.erledigt++;
+      /* Beide Sätze nachführen: den der Startseite und, falls dieselbe
+         Liste gerade im Reiter steht, auch den. */
+      for (const satz of [this.startFortschritt, this.fortschritt]) {
+        const f = satz[eintrag._cl];
+        if (f) f.erledigt++;
+      }
+      this.startNaechste = this.startNaechste.filter(e => e.id !== eintrag.id);
       this.naechste = this.naechste.filter(e => e.id !== eintrag.id);
       /* Ist dieselbe Liste gerade offen, dort ebenfalls nachziehen. */
       if (this.offen && this.offen.id === eintrag._cl) {

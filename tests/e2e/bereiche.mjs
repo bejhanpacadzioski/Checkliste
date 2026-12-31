@@ -1,7 +1,7 @@
 /* Die Bereiche, die beim Umbau zuletzt dazugekommen sind: Onboarding,
    Import, Vorlagen-Editor, Reisen und Benutzerverwaltung. */
 import {starteBrowser} from "./browser.js";
-import {stubbe} from "./stub.js";
+import {stubbe, standardDaten} from "./stub.js";
 
 const BASIS = process.env.BASIS_URL || "http://localhost:8899";
 
@@ -300,6 +300,52 @@ console.log("\n=== Anmeldung ===");
   pruefe(ziel != null && ziel.includes("provider=google"), "und zwar zu Google");
   pruefe(ziel != null && /redirect_to=/.test(ziel), "mit Rücksprungadresse in die App");
 
+  pruefe(page.__jsFehler.length === 0, "keine JS-Fehler" + (page.__jsFehler[0] ? ": " + page.__jsFehler[0] : ""));
+  await page.close();
+}
+
+// ─── Reisen hängt am globalen Schalter ───────────────────────────────
+/* Reisen war bisher nur ein Häkchen im eigenen Profil: jede neue Person
+   bekam den unfertigen Bereich sofort zu sehen. Darüber liegt jetzt ein
+   Schalter, der für alle gilt und nur der obersten Verwaltung gehört. */
+console.log("\n=== Reisen global abgeschaltet ===");
+{
+  const page = await browser.newPage({viewport: {width: 1280, height: 950}});
+  page.__jsFehler = [];
+  page.on("pageerror", e => page.__jsFehler.push(e.message));
+  const d = standardDaten();
+  d.global_flags.find(a => a.key === "trips_enabled").value = false;
+  await stubbe(page, d);
+  await page.goto(BASIS + "/index.html");
+  await page.waitForTimeout(1500);
+
+  const sicht = await page.evaluate(() => ({
+    seitenleiste: [...document.querySelectorAll("#sidebar .nav-item")].map(b => b.innerText.trim()),
+    unten: [...document.querySelectorAll("#bottomNav .bnav-item")].map(b => b.innerText.trim())
+  }));
+  pruefe(!sicht.seitenleiste.some(t => /Reisen/.test(t)),
+    "nicht in der Seitenleiste: " + sicht.seitenleiste.join(" · "));
+  pruefe(!sicht.unten.some(t => /Reisen/.test(t)), "auch nicht in der unteren Leiste");
+
+  await page.click('.nav-item:has-text("Einstellungen")');
+  await page.waitForTimeout(900);
+  const txt = await page.textContent("#app");
+  pruefe(!/Bereich „Reisen“ anzeigen/.test(txt),
+    "kein persönlicher Schalter — er hätte keine Wirkung");
+  pruefe(/Bereich „Reisen“ für alle freigeben/.test(txt),
+    "dafür der Schalter der Verwaltung");
+
+  /* u1 ist im Stub super_admin. Freigeben und nachsehen, ob der Bereich
+     erscheint, ohne dass man neu laden muss. */
+  await page.locator('.setting-row:has-text("für alle freigeben") input').click();
+  await page.waitForTimeout(900);
+  pruefe(page.__db.global_flags.find(a => a.key === "trips_enabled")?.value === true,
+    "der Schalter ist in der Datenbank gespeichert");
+  const nachher = await page.evaluate(() =>
+    [...document.querySelectorAll("#sidebar .nav-item")].map(b => b.innerText.trim()));
+  pruefe(nachher.some(t => /Reisen/.test(t)), "und Reisen steht sofort da: " + nachher.join(" · "));
+  pruefe(/Bereich „Reisen“ anzeigen/.test(await page.textContent("#app")),
+    "jetzt auch der persönliche Schalter");
   pruefe(page.__jsFehler.length === 0, "keine JS-Fehler" + (page.__jsFehler[0] ? ": " + page.__jsFehler[0] : ""));
   await page.close();
 }

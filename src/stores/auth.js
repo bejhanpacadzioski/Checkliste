@@ -31,6 +31,10 @@ export const useAuth = defineStore("auth", {
     orgId: null,
     isSuper: false,
     isAdmin: false,
+    /* Globaler Schalter aus global_flags. Standard false: ist die
+       Einstellung noch nicht geladen oder nicht lesbar, bleibt der
+       Bereich aus — lieber nicht zeigen als kurz aufblitzen lassen. */
+    appReisen: false,
     bereit: false,          // Sitzung einmal geprüft
     modus: "login"          // login | signup | forgot | recovery
   }),
@@ -38,7 +42,12 @@ export const useAuth = defineStore("auth", {
     angemeldet: s => !!s.user,
     anzeigename: s => s.profile?.display_name || s.user?.email || "",
     dark: s => s.profile?.dark_mode === true,
-    reisenSichtbar: s => s.profile?.show_trips !== false
+    /* Zwei Ebenen: erst muss die Verwaltung den Bereich überhaupt
+       freigeben, dann darf jede Person ihn für sich ausblenden. */
+    reisenSichtbar: s => s.appReisen && s.profile?.show_trips !== false,
+    /* Standard: ja. Ein fehlender Wert darf nicht dazu führen, dass
+       plötzlich niemand mehr etwas teilen kann. */
+    nimmtFreigaben: s => s.profile?.accepts_shares !== false
   },
   actions: {
     async pruefeSitzung() {
@@ -59,7 +68,11 @@ export const useAuth = defineStore("auth", {
       const p = await supabase.from("profiles").select("*").eq("id", this.user.id).single();
       this.profile = p.data || {};
       this.setzeDark(this.profile.dark_mode === true);
-      const m = await supabase.from("organization_members").select("organization_id,role").eq("user_id", this.user.id);
+      const [m, e] = await Promise.all([
+        supabase.from("organization_members").select("organization_id,role").eq("user_id", this.user.id),
+        supabase.from("global_flags").select("value").eq("key", "trips_enabled").maybeSingle()
+      ]);
+      this.appReisen = e.data?.value === true;
       const rollen = m.data || [];
       this.orgId = rollen[0]?.organization_id ?? null;
       this.isSuper = rollen.some(x => x.role === "super_admin");
@@ -81,6 +94,27 @@ export const useAuth = defineStore("auth", {
       const neu = !document.documentElement.classList.contains("dark");
       this.setzeDark(neu);
       if (this.user) await supabase.from("profiles").update({dark_mode: neu}).eq("id", this.user.id);
+    },
+    /* Nur die oberste Verwaltung; die Datenbank weist alle anderen ab.
+       Gibt zurück, ob es geklappt hat, damit die Oberfläche nicht
+       behauptet, etwas sei geschehen, was die Datenbank verworfen hat. */
+    async setzeReisenGlobal(v) {
+      const r = await supabase.from("global_flags")
+        .upsert({key: "trips_enabled", value: v}, {onConflict: "key"})
+        .select("value");
+      if (r.error || !r.data?.length) return false;
+      this.appReisen = v;
+      return true;
+    },
+    /* Bestehende Freigaben bleiben bestehen — die lassen sich einzeln
+       beenden. Abgeschaltet wird nur, dass neue dazukommen. */
+    async setzeFreigabenAn(v) {
+      if (!this.user) return false;
+      const r = await supabase.from("profiles")
+        .update({accepts_shares: v}).eq("id", this.user.id).select("accepts_shares");
+      if (r.error || !r.data?.length) return false;
+      if (this.profile) this.profile.accepts_shares = v;
+      return true;
     },
     async setzeReisen(v) {
       if (this.profile) this.profile.show_trips = v;

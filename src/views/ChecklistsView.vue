@@ -115,6 +115,21 @@ async function loeschen(c) {
     () => cl.ausPapierkorb(c.id));
 }
 
+/* Eine Freigabe an sich selbst beenden. Rückfrage, weil man sie nicht
+   selbst wiederherstellen kann — das kann nur, wer geteilt hat. */
+async function freigabeBeenden(c) {
+  const ok = await ui.frage({
+    titel: "Freigabe beenden?",
+    sub: "„" + c.title + "“ verschwindet aus deiner Übersicht. Die Checkliste selbst "
+       + "bleibt bei " + (c._besitzer || "der Besitzerin oder dem Besitzer")
+       + ". Zurückholen kann nur, wer sie geteilt hat.",
+    confirmLabel: "Beenden", danger: true
+  });
+  if (!ok) return;
+  if (await cl.verlasseFreigabe(c.id)) ui.zeigeToast("Freigabe beendet");
+  else ui.zeigeToast("Die Freigabe konnte nicht beendet werden");
+}
+
 async function papierkorbOeffnen() {
   papierkorbOffen.value = true;
   await cl.ladePapierkorb();
@@ -234,6 +249,14 @@ async function papierkorbLeeren() {
               <button v-if="darfVerwalten(c)" role="menuitem" class="gefahr" @click="menuZu(); loeschen(c)">
                 <NavIcon name="trash" :size="14" />In den Papierkorb
               </button>
+              <!-- Geteilte Listen: man kann die Freigabe an sich beenden.
+                   Die Liste selbst gehört jemand anderem und bleibt. -->
+              <template v-if="c._recht">
+                <div class="menu-strich"></div>
+                <button role="menuitem" class="gefahr" @click="menuZu(); freigabeBeenden(c)">
+                  <NavIcon name="close" :size="14" />Freigabe beenden
+                </button>
+              </template>
             </div>
           </div>
           <div class="cl-ring"><ProgressRing :pct="fortschritt(c.id).prozent" /></div>
