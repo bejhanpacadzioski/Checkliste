@@ -374,7 +374,7 @@ async function papierkorbLeeren() {
 </template>
 
 <style scoped>
-.badge{font-size:11px;font-weight:600;color:var(--accent);background:rgba(99,102,241,.1);padding:2px 7px;border-radius:99px}
+.badge{font-size:11px;font-weight:600;color:var(--accent);background:rgba(var(--accent-schatten),.1);padding:2px 7px;border-radius:99px}
 .badge-owner{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--muted)}
 .imp-overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:60;
   display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
@@ -400,7 +400,7 @@ async function papierkorbLeeren() {
 .suchzeile{display:flex;align-items:center;gap:9px;margin:14px 0 0;padding:0 13px;
   background:var(--surface);border:1px solid var(--border);border-radius:11px;
   transition:border-color .15s,box-shadow .15s}
-.suchzeile:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,.13)}
+.suchzeile:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-schatten),.13)}
 .suchzeile > svg{color:var(--muted);flex-shrink:0}
 .suchzeile input{flex:1;min-width:0;border:none;outline:none;background:none;font:inherit;font-size:14.5px;
   color:var(--text);padding:11px 0}

@@ -131,6 +131,38 @@ for (const mobil of [false, true]) {
   await page.close();
 }
 
+// ─── Symbolauswahl: zweisprachig und gegliedert ───────────────────────
+console.log("\n=== Symbole suchen ===");
+{
+  const page = await oeffne(undefined, false);
+  await page.click(".sym-btn");
+  await page.waitForTimeout(700);
+
+  const gruppen = await page.$$eval(".ip-gruppe", hs => hs.map(h => h.textContent.trim()));
+  pruefe(gruppen.length >= 6, gruppen.length + " Gruppen statt einer Wand aus Zeichen");
+  pruefe(gruppen.includes("Länder"), "darunter die Länder: " + gruppen.join(" · "));
+
+  const zahl = async () => (await page.$$(".ip-raster button")).length;
+  pruefe(await zahl() > 150, "ohne Suche alle " + (await zahl()) + " Zeichen");
+
+  for (const [wort, erwartet] of [["flug","✈️"], ["flight","✈️"],
+                                  ["australien","🇦🇺"], ["australia","🇦🇺"],
+                                  ["oesterreich","🇦🇹"]]) {
+    await page.fill(".ip-suche", wort);
+    await page.waitForTimeout(350);
+    const treffer = await page.$$eval(".ip-raster button", bs => bs.map(b => b.textContent.trim()));
+    pruefe(treffer.includes(erwartet),
+      "„" + wort + "“ findet " + erwartet + " (" + treffer.slice(0,6).join("") + ")");
+  }
+
+  await page.fill(".ip-suche", "gibtsnicht");
+  await page.waitForTimeout(350);
+  pruefe((await page.textContent(".ip-leer")).includes("Deutsch und Englisch"),
+    "und sagt bei null Treffern, dass beide Sprachen gehen");
+  pruefe(page.__jsFehler.length === 0, "keine JS-Fehler" + (page.__jsFehler[0] ? ": " + page.__jsFehler[0] : ""));
+  await page.close();
+}
+
 await browser.close();
 console.log(fehler ? "\n" + fehler + " Prüfung(en) fehlgeschlagen" : "\nAlle Prüfungen bestanden.");
 process.exit(fehler ? 1 : 0);

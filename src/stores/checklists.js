@@ -1,4 +1,5 @@
 import {defineStore} from "pinia";
+import {rateSymbol} from "../lib/icons.js";
 import {supabase} from "../lib/supabase.js";
 import {useAuth} from "./auth.js";
 import {useUi} from "./ui.js";
@@ -380,10 +381,15 @@ export const useChecklists = defineStore("checklists", {
     },
 
     // ---------- Checkliste als Ganzes ----------
+    /* Beim Anlegen wird aus dem Titel ein Symbol geraten — „Reise nach
+       Australien“ bekommt die Flagge, „Wocheneinkauf“ den Einkaufswagen.
+       Nur beim Anlegen und nur, wenn noch keines gesetzt ist: eine
+       einmal selbst gewählte Wahl wird nie überschrieben. Passt nichts,
+       bleibt es leer — lieber keines als ein falsches. */
     async erstelle(titel, beschreibung = "") {
       const auth = useAuth();
       const {data, error} = await supabase.from("checklists").insert({
-        title: titel, description: beschreibung,
+        title: titel, description: beschreibung, icon: rateSymbol(titel),
         owner_id: auth.user.id, organization_id: auth.orgId, archived: false
       }).select().single();
       if (error) return null;
@@ -410,7 +416,7 @@ export const useChecklists = defineStore("checklists", {
       const auth = useAuth();
       const {data: neu, error} = await supabase.from("checklists").insert({
         organization_id: auth.orgId, owner_id: auth.user.id,
-        title: titel, description: beschreibung || "", icon: icon || null,
+        title: titel, description: beschreibung || "", icon: icon || rateSymbol(titel),
         archived: false
       }).select().single();
       if (error || !neu) return null;
@@ -444,7 +450,8 @@ export const useChecklists = defineStore("checklists", {
       const auth = useAuth();
       const {data: neu, error} = await supabase.from("checklists").insert({
         organization_id: auth.orgId, owner_id: auth.user.id,
-        title: titel || "Importierte Checkliste", description: "", archived: false
+        title: titel || "Importierte Checkliste", description: "", archived: false,
+        icon: rateSymbol(titel)
       }).select().single();
       if (error || !neu) return null;
 

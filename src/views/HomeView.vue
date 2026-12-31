@@ -211,13 +211,13 @@ async function abhaken(e) {
 .hd-neu{flex-shrink:0;display:inline-flex;align-items:center;gap:7px}
 
 .balken{height:6px;border-radius:99px;background:var(--border);overflow:hidden;margin:6px 0 0}
-.balken-fuell{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));
+.balken-fuell{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--mess),var(--mess2));
   transition:width .35s ease}
 
 .abschnitt{margin-top:28px}
 .ab-titel{display:flex;align-items:center;gap:9px;font-size:12.5px;font-weight:700;text-transform:uppercase;
   letter-spacing:.7px;color:var(--muted);margin-bottom:11px}
-.ab-zahl{background:var(--accent);color:#fff;border-radius:99px;min-width:20px;height:20px;padding:0 6px;
+.ab-zahl{background:var(--mess);color:#fff;border-radius:99px;min-width:20px;height:20px;padding:0 6px;
   display:inline-flex;align-items:center;justify-content:center;font-size:11px;letter-spacing:0}
 .ab-link{margin-left:auto;background:none;border:none;color:var(--accent);font:inherit;font-size:12px;
   font-weight:700;text-transform:none;letter-spacing:0;cursor:pointer;padding:2px 4px;border-radius:6px}

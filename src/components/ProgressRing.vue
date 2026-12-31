@@ -3,8 +3,11 @@ import {computed} from "vue";
 const props = defineProps({pct: {type: Number, default: 0}});
 const R = 20, U = 2 * Math.PI * R;
 const offset = computed(() => U - (props.pct / 100) * U);
-const farbe = computed(() => props.pct === 100 ? "#22c55e" : "#6366f1");
-const spur = computed(() => props.pct === 100 ? "rgba(34,197,94,.2)" : "#e2e8f0");
+/* Petrol, solange etwas offen ist; bei 100% Grün — das ist die
+   einzige Stelle, an der Grün vorkommt, und sagt dort „fertig“.
+   Über Variablen, damit der Dunkelmodus eigene Töne bekommt. */
+const farbe = computed(() => props.pct === 100 ? "var(--success)" : "var(--mess)");
+const spur  = computed(() => props.pct === 100 ? "rgba(34,197,94,.22)" : "var(--mess-spur)");
 </script>
 
 <template>

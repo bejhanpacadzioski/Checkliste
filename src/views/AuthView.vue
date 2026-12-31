@@ -53,7 +53,7 @@ async function mitGoogle() {
         <svg viewBox="0 0 44 44" fill="none" style="width:44px;height:44px">
           <rect width="44" height="44" rx="12" fill="url(#llg)"/>
           <path d="M14 22h6m0 0 4-6 4 6M20 22v6" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-          <defs><linearGradient id="llg" x1="0" y1="0" x2="44" y2="44"><stop stop-color="#6366f1"/><stop offset="1" stop-color="#818cf8"/></linearGradient></defs>
+          <defs><linearGradient id="llg" x1="0" y1="0" x2="44" y2="44"><stop stop-color="#334155"/><stop offset="1" stop-color="#475569"/></linearGradient></defs>
         </svg>
         <h1>Checklists</h1>
         <p>by Bejhan</p>

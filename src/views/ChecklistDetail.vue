@@ -258,7 +258,7 @@ async function pdfExport() {
   padding:2px 4px;touch-action:none;opacity:.45;font-family:inherit}
 .griff:hover{opacity:1}
 .griff:active{cursor:grabbing}
-.item-row.zieht{opacity:.5;background:rgba(99,102,241,.06)}
+.item-row.zieht{opacity:.5;background:rgba(var(--accent-schatten),.06)}
 .item-add input{flex:1;padding:8px 11px;border:1px solid var(--border);border-radius:9px;background:var(--bg);
   color:var(--text);font-size:14px;font-family:inherit;outline:none}
 /* Ohne Hover (Touch) bliebe das Löschsymbol unsichtbar. */
