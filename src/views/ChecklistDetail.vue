@@ -39,18 +39,27 @@ function ziehenKategorie(ev, index) {
     ev, index,
     zeilen: () => [...document.querySelectorAll("#detailBody .cat-block")],
     aufAbschluss: async (von, nach) => {
-      // Der Block "Ohne Kategorie" steht ausserhalb der Kategorienliste
-      const versatz = cl.ohneKategorie.length ? 1 : 0;
+      // Der Block "Ohne Kategorie" steht immer vorn und zaehlt nicht mit
+      const versatz = 1;
       if (von !== nach) await cl.verschiebeKategorie(von - versatz, nach - versatz);
     }
   });
 }
 const prozent = computed(() => pct(cl.detailErledigt, cl.detailGesamt));
 
+/* Der Block "Ohne Kategorie" erschien früher nur, wenn dort schon etwas
+   stand. Damit gab es keinen Weg, den ersten solchen Eintrag anzulegen:
+   das Eingabefeld lag ausschliesslich in den Kategorien. Der Block ist
+   deshalb immer da; seine Überschrift zeigt er nur, wenn es überhaupt
+   Kategorien gibt, von denen er sich abheben müsste. */
 function bloecke() {
-  const b = [];
-  if (cl.ohneKategorie.length) b.push({id: "", titel: "Ohne Kategorie", eintraege: cl.ohneKategorie, kat: null});
-  cl.kategorien.forEach(k => b.push({id: k.id, titel: k.title, eintraege: cl.eintraegeNachKat[k.id] || [], kat: k}));
+  const b = [{
+    id: "", titel: "Ohne Kategorie", eintraege: cl.ohneKategorie, kat: null,
+    zeigTitel: cl.kategorien.length > 0
+  }];
+  cl.kategorien.forEach(k => b.push({
+    id: k.id, titel: k.title, eintraege: cl.eintraegeNachKat[k.id] || [], kat: k, zeigTitel: true
+  }));
   return b;
 }
 
@@ -110,8 +119,17 @@ async function pdfExport() {
     <div id="detailPanel" v-if="cl.offen">
       <header class="detail-head">
         <button class="icon-btn" aria-label="Schliessen" @click="cl.schliesse()"><NavIcon name="close" :size="20" /></button>
-        <button class="sym-btn" :title="cl.offen.icon ? 'Symbol ändern' : 'Symbol wählen'"
-                aria-label="Symbol wählen" @click="symbolOffen = true">{{ cl.offen.icon || '＋' }}</button>
+        <!-- Ohne Symbol stand hier ein ＋ in einem Kasten, direkt neben dem
+             Schliessen-Kreuz. Das liest sich als „etwas hinzufügen“ — der
+             erste Blick darauf war eine Rückfrage, was der Knopf tut. Der
+             leere Zustand zeigt jetzt einen Smiley-Umriss und keinen Rahmen. -->
+        <button class="sym-btn" :class="{leer: !cl.offen.icon}"
+                :title="cl.offen.icon ? 'Symbol ändern' : 'Symbol wählen'"
+                :aria-label="cl.offen.icon ? 'Symbol ändern' : 'Symbol wählen'"
+                @click="symbolOffen = true">
+          <template v-if="cl.offen.icon">{{ cl.offen.icon }}</template>
+          <NavIcon v-else name="smiley" :size="20" />
+        </button>
         <InlineEdit class="detail-title" :model-value="cl.offen.title"
                     @speichern="t => cl.benenneCheckliste(t)" />
         <div class="detail-actions">
@@ -134,7 +152,7 @@ async function pdfExport() {
 
         <template v-else>
           <section v-for="(b, bi) in bloecke()" :key="b.id || 'ohne'" class="cat-block">
-            <div class="cat-header">
+            <div v-if="b.zeigTitel" class="cat-header">
               <button v-if="b.kat" class="griff" aria-label="Kategorie verschieben"
                       @pointerdown="ev => ziehenKategorie(ev, bi)">⠿</button>
               <InlineEdit v-if="b.kat" class="cat-title" :model-value="b.titel"
@@ -160,7 +178,8 @@ async function pdfExport() {
             </div>
 
             <form class="item-add" @submit.prevent="eintragHinzu(b.id)">
-              <input v-model="neuerEintrag[b.id]" type="text" placeholder="Eintrag hinzufügen…">
+              <input v-model="neuerEintrag[b.id]" type="text"
+                     :placeholder="b.kat || !b.zeigTitel ? 'Eintrag hinzufügen…' : 'Eintrag ohne Kategorie…'">
               <button type="submit" class="btn btn-ghost btn-sm"><NavIcon name="plus" :size="13" /></button>
             </form>
           </section>
@@ -209,9 +228,16 @@ async function pdfExport() {
 .item-row:hover .item-del{opacity:1}
 .item-add{display:flex;gap:6px;margin-top:10px}
 .sym-btn{background:none;border:1px solid var(--border);border-radius:10px;width:34px;height:34px;
-  font-size:18px;line-height:1;cursor:pointer;color:var(--muted);flex-shrink:0}
+  font-size:18px;line-height:1;cursor:pointer;color:var(--muted);flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;padding:0}
 .sym-btn:hover{border-color:var(--accent)}
-.sym-overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:70;
+/* Leer heisst: kein Kasten und nichts, was nach Aktionsknopf aussieht. */
+.sym-btn.leer{border-color:transparent;opacity:.45}
+.sym-btn.leer:hover{border-color:transparent;opacity:1;color:var(--accent)}
+/* Lag auf 70 und damit unter der Detailansicht (100/101) — die Auswahl
+   erschien hinter der offenen Checkliste. 150 ist die Ebene der
+   Dialoge, auf der auch das Teilen-Fenster liegt. */
+.sym-overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:150;
   display:flex;align-items:center;justify-content:center;padding:24px}
 .sym-fenster{background:var(--surface);border-radius:var(--r);width:100%;max-width:420px;
   box-shadow:0 20px 60px rgba(0,0,0,.25)}
