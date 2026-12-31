@@ -73,6 +73,48 @@ der Client kann sie nicht umgehen.
   mit Inhalten verknüpfen, bevor ihr Inhaber zustimmen kann).
 * Die Rolle „Admin“ verwaltet Personen und Rollen, nicht deren Inhalte.
 
+## Farben
+
+Zwei Rollen, bewusst getrennt:
+
+| Variable | Hell | Dunkel | Wofür |
+|---|---|---|---|
+| `--accent` | `#334155` | `#cbd5e1` | alles Bedienbare: Knöpfe, aktive Navigation, Fokus, Häkchen |
+| `--mess` | `#0f766e` | `#2dd4bf` | alles Messende: Fortschrittsringe, Prozente, Zähler, Balken |
+
+Der Akzent ist unbunt, damit er nicht mit einer Aussage verwechselt
+wird. Petrol ist damit die einzige Farbe auf dem Schirm und sagt
+dadurch etwas. Grün kommt nur noch an einer Stelle vor: ein
+Fortschrittsring bei 100%.
+
+`--accent-text` und `--accent-schatten` wandern mit: im Dunkelmodus
+wird der Akzent hell, und weisse Schrift auf hellem Knopf wäre
+unsichtbar. Vorher standen `color:#fff` und ein violetter Schatten fest
+im Stylesheet.
+
+## Symbole
+
+`src/lib/icons.js` hält 194 Zeichen als `[zeichen, deutsch, englisch]`,
+gegliedert in acht Gruppen, darunter rund 55 Länderflaggen.
+
+`sucheSymbole(text)` sucht in beiden Sprachen; alle getippten Wörter
+müssen vorkommen. Umlaute werden zusätzlich ausgeschrieben, damit
+`oesterreich` dasselbe findet wie `Österreich`.
+
+`rateSymbol(titel)` setzt beim Anlegen einer Checkliste automatisch ein
+Symbol — nur beim Anlegen, nie über eine selbst getroffene Wahl hinweg.
+Zwei Regeln halten es ehrlich:
+
+* Ein Stichwort darf ab vier Zeichen auch mitten im Wort stehen, denn im
+  Deutschen steckt es oft in einem Kompositum: Wocheneinkauf, Putzplan,
+  Päckliste. Kürzere nur als ganzes Wort, sonst fände „eis“ sich in
+  „Reise“ wieder.
+* Das längste Stichwort gewinnt, Flaggen vor allem anderen: „Reise nach
+  Australien“ trifft `reis` und `australien` — die Flagge ist die
+  genauere Antwort.
+
+Passt nichts, bleibt das Feld leer. Lieber kein Symbol als ein falsches.
+
 ## Globale Schalter
 
 `global_flags` (Schlüssel/Wert) hält Einstellungen, die für alle gelten.

@@ -1,12 +1,12 @@
 {
   "name": "Checklists by Bejhan",
   "short_name": "Checklists",
-  "version": "6.7.1",
+  "version": "6.8.0",
   "description": "Checklisten, Vorlagen und Reiseplanung - gemeinsam nutzbar.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f6f7fb",
-  "theme_color": "#2563eb",
+  "theme_color": "#334155",
   "icons": [
     {
       "src": "icon.svg",

@@ -125,7 +125,7 @@ watch(() => auth.angemeldet, async an => {
       <div class="sidebar-logo">
         <svg viewBox="0 0 28 28" fill="none"><rect width="28" height="28" rx="8" fill="url(#slg)"/>
           <path d="M9 14h4m0 0 3-4 3 4M13 14v4" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-          <defs><linearGradient id="slg" x1="0" y1="0" x2="28" y2="28"><stop stop-color="#6366f1"/><stop offset="1" stop-color="#818cf8"/></linearGradient></defs>
+          <defs><linearGradient id="slg" x1="0" y1="0" x2="28" y2="28"><stop stop-color="#334155"/><stop offset="1" stop-color="#475569"/></linearGradient></defs>
         </svg>
         <div><span class="lname">Checklists</span><span class="lsub">by Bejhan</span></div>
       </div>
