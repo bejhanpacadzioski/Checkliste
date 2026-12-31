@@ -73,6 +73,31 @@ der Client kann sie nicht umgehen.
   mit Inhalten verknüpfen, bevor ihr Inhaber zustimmen kann).
 * Die Rolle „Admin“ verwaltet Personen und Rollen, nicht deren Inhalte.
 
+## Globale Schalter
+
+`app_settings` (Schlüssel/Wert) hält Einstellungen, die für alle gelten.
+Lesen darf jedes angemeldete Konto, schreiben nur `is_super_admin()`.
+Bisher ein Schlüssel: `trips_enabled`. Reisen hängt an zwei Ebenen —
+erst die Freigabe für alle, dann das Häkchen im eigenen Profil. Ohne die
+Freigabe wird das persönliche Häkchen gar nicht erst angezeigt.
+
+## Freigaben beenden und ablehnen
+
+Wer etwas freigegeben bekommt, kann die Freigabe an sich beenden
+(Regel `cl_shares_leave`, Kachelmenü „Freigabe beenden“). Gelöscht wird
+nur die eigene Zeile; die Checkliste und die Freigaben an andere bleiben.
+Zurückholen kann nur, wer geteilt hat.
+
+`profiles.accepts_shares` schaltet das Empfangen ganz ab. Ein Trigger auf
+`checklist_shares` weist neue Freigaben dann mit einem Satz im Klartext
+ab. Bestehende Freigaben bleiben und lassen sich einzeln beenden.
+
+`010` schliesst ausserdem ein Schlupfloch: `cl_shares_admin` erlaubte
+Administratoren *alle* Befehle auf `checklist_shares`. Damit genügten
+zwei Schritte, um 005 zu umgehen — eine Freigabe an sich selbst
+eintragen, und `can_read/edit/manage_checklist` waren erfüllt. Lesen
+bleibt erlaubt, Schreiben nicht.
+
 ## Rollen beim Teilen
 
 | Rolle | ansehen | Einträge ändern | archivieren, löschen, weitergeben |

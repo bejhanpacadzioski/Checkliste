@@ -13,6 +13,20 @@ const emit = defineEmits(["admin"]);
 const name = ref(auth.profile?.display_name || "");
 watch(() => auth.profile?.display_name, v => { name.value = v || ""; });
 
+async function freigabenAnnehmen(wert) {
+  const ok = await auth.setzeFreigabenAn(wert);
+  ui.zeigeToast(ok
+    ? (wert ? "Du nimmst wieder Freigaben an" : "Dir kann niemand mehr etwas freigeben")
+    : "Das konnte nicht gespeichert werden");
+}
+
+async function reisenFreigeben(wert) {
+  const ok = await auth.setzeReisenGlobal(wert);
+  ui.zeigeToast(ok
+    ? (wert ? "Reisen ist jetzt für alle sichtbar" : "Reisen ist für alle ausgeblendet")
+    : "Das durfte nicht gespeichert werden");
+}
+
 async function speichereName() {
   const n = name.value.trim();
   if (!n) { ui.zeigeToast("Bitte einen Namen eingeben"); return; }
@@ -62,6 +76,16 @@ async function passwortAendern() {
         <input type="checkbox" :checked="auth.dark" @change="auth.schalteDark()">
       </label>
       <label class="setting-row">
+        <span>
+          Freigaben von anderen annehmen
+          <small>Aus heisst: niemand kann dir eine Checkliste freigeben. Bereits
+            geteilte Listen bleiben — die kannst du einzeln beenden.</small>
+        </span>
+        <input type="checkbox" :checked="auth.nimmtFreigaben" @change="freigabenAnnehmen($event.target.checked)">
+      </label>
+      <!-- Nur wenn die Verwaltung den Bereich überhaupt freigegeben hat.
+           Sonst stünde hier ein Schalter ohne Wirkung. -->
+      <label class="setting-row" v-if="auth.appReisen">
         <span>Bereich „Reisen“ anzeigen</span>
         <input type="checkbox" :checked="auth.reisenSichtbar" @change="e => auth.setzeReisen(e.target.checked)">
       </label>
@@ -74,6 +98,19 @@ async function passwortAendern() {
         Administratoren nicht einsehbar.
       </p>
       <button class="btn btn-ghost btn-sm" @click="emit('admin')">Admin-Bereich öffnen</button>
+
+      <!-- Gilt für alle Konten, deshalb nur für die oberste Verwaltung.
+           Die Datenbank weist jede andere Person ab. -->
+      <template v-if="auth.isSuper">
+        <div class="settings-trenner"></div>
+        <label class="setting-row">
+          <span>
+            Bereich „Reisen“ für alle freigeben
+            <small>Solange das aus ist, sieht niemand den Bereich — auch du nicht.</small>
+          </span>
+          <input type="checkbox" :checked="auth.appReisen" @change="reisenFreigeben($event.target.checked)">
+        </label>
+      </template>
     </div>
 
     <div class="editor-card">
@@ -88,4 +125,6 @@ async function passwortAendern() {
 .setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;
   border-bottom:1px solid var(--border);font-size:14px;cursor:pointer}
 .setting-row:last-child{border-bottom:none}
+.settings-trenner{height:1px;background:var(--border);margin:14px 0 4px}
+.setting-row small{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-top:2px}
 </style>

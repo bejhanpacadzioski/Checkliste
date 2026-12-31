@@ -17,7 +17,7 @@ const emit = defineEmits(["oeffne", "oeffneListe", "neu"]);
    fertiger Listen. Gezeigt wird es nur, solange im Profil kein
    Abschluss vermerkt ist — nicht nur in diesem Browser. */
 const zeigtOnboarding = computed(() =>
-  auth.profile && !auth.profile.onboarded_at && !cl.liste.length && !cl.laedt);
+  auth.profile && !auth.profile.onboarded_at && !cl.startListe.length && !cl.laedt);
 
 async function ausStarter(s) {
   ui.zeigeLader("Erstelle…");
@@ -44,12 +44,12 @@ const gruss = computed(() => {
 
 const summe = computed(() => {
   let erledigt = 0, gesamt = 0;
-  Object.values(cl.fortschritt).forEach(f => { erledigt += f.erledigt; gesamt += f.gesamt; });
+  Object.values(cl.startFortschritt).forEach(f => { erledigt += f.erledigt; gesamt += f.gesamt; });
   return {erledigt, gesamt, offen: gesamt - erledigt, prozent: pct(erledigt, gesamt)};
 });
 
 const titelVon = computed(() =>
-  Object.fromEntries(cl.liste.map(c => [c.id, {titel: c.title, icon: c.icon}])));
+  Object.fromEntries(cl.startListe.map(c => [c.id, {titel: c.title, icon: c.icon}])));
 
 /* Reihum je ein Eintrag aus jeder Liste.
 
@@ -59,7 +59,7 @@ const titelVon = computed(() =>
    Eintrag jeder Liste, dann der zweite jeder Liste, und so fort. */
 const reihum = computed(() => {
   const nachListe = new Map();
-  for (const e of cl.naechste) {
+  for (const e of cl.startNaechste) {
     if (!nachListe.has(e._cl)) nachListe.set(e._cl, []);
     nachListe.get(e._cl).push(e);
   }
@@ -85,8 +85,8 @@ const restliche = computed(() => Math.max(0, reihum.value.length - AUFGEKLAPPT))
 /* Listen nach Dringlichkeit: angefangene zuerst, davon die am
    weitesten fortgeschrittenen oben — die sind am ehesten fertig zu
    machen. Fertige und leere Listen stehen hinten. */
-const listen = computed(() => cl.liste
-  .map(c => ({...c, f: cl.fortschritt[c.id] || {erledigt: 0, gesamt: 0}}))
+const listen = computed(() => cl.startListe
+  .map(c => ({...c, f: cl.startFortschritt[c.id] || {erledigt: 0, gesamt: 0}}))
   .map(c => ({...c, p: pct(c.f.erledigt, c.f.gesamt), angefangen: c.f.gesamt > 0 && c.f.erledigt < c.f.gesamt}))
   .sort((a, b) => (b.angefangen - a.angefangen) || (b.p - a.p))
   .slice(0, 6));
@@ -123,7 +123,7 @@ async function abhaken(e) {
         <div class="balken-fuell" :style="{width: summe.prozent + '%'}"></div>
       </div>
       <button class="btn btn-primary hd-neu" @click="emit('neu')">
-        <NavIcon name="plus" :size="16" /> Neue Liste
+        <NavIcon name="plus" :size="16" /> Neue Checkliste
       </button>
     </header>
 
@@ -131,20 +131,20 @@ async function abhaken(e) {
     <section class="abschnitt">
       <h2 class="ab-titel">
         Als Nächstes
-        <span class="ab-zahl" v-if="cl.naechste.length">{{ cl.naechste.length }}</span>
+        <span class="ab-zahl" v-if="cl.startNaechste.length">{{ cl.startNaechste.length }}</span>
       </h2>
 
-      <div v-if="cl.laedt && !cl.naechste.length" class="platzhalter">
+      <div v-if="cl.laedt && !cl.startNaechste.length" class="platzhalter">
         <div v-for="i in 3" :key="i" class="skel"></div>
       </div>
 
-      <div v-else-if="!cl.naechste.length" class="leer">
+      <div v-else-if="!cl.startNaechste.length" class="leer">
         <div class="leer-icon">🎉</div>
         <div class="leer-titel">{{ summe.gesamt ? 'Alles erledigt' : 'Noch nichts zu tun' }}</div>
         <div class="leer-sub">
           {{ summe.gesamt ? 'Kein offener Eintrag in deinen Listen.' : 'Lege eine Checkliste an, dann erscheint sie hier.' }}
         </div>
-        <button class="btn btn-primary" @click="emit('neu')">Neue Liste</button>
+        <button class="btn btn-primary" @click="emit('neu')">Neue Checkliste</button>
       </div>
 
       <template v-else>

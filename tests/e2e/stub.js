@@ -13,6 +13,12 @@ export const NUTZER = {
 
 export function standardDaten() {
   return {
+    /* Der globale Schalter aus 009. In den Tests an, damit die
+       bestehenden Prüfungen den Bereich Reisen weiterhin erreichen;
+       rechte/bereiche schalten ihn gezielt aus. */
+    app_settings: [
+      {key: "trips_enabled", value: true, updated_at: "2026-12-01T10:00:00Z", updated_by: "u1"}
+    ],
     profiles: [
       {id: "u1", display_name: "Test Person", email: "test@beispiel.ch", dark_mode: false, show_trips: true, onboarded_at: "2026-01-01"},
       {id: "u2", display_name: "Andrea Muster", email: "andrea@beispiel.ch", dark_mode: false, show_trips: true}
@@ -254,10 +260,15 @@ export async function stubbe(page, daten = standardDaten(), opts = {}) {
       return json(treffer);
     }
     if (method === "DELETE") {
+      /* PostgREST gibt mit Prefer: return=representation die gelöschten
+         Zeilen zurück — darauf stützt sich der Code, um zu erkennen, ob
+         überhaupt etwas gelöscht wurde. Ein leeres Array hier liesse
+         jedes erfolgreiche Löschen wie eine Abweisung aussehen. */
+      const weg = rows.filter(r => passt(r, params));
       const bleibt = rows.filter(r => !passt(r, params));
       daten[tabelle] = bleibt;
       rows.length = 0; bleibt.forEach(r => rows.push(r));
-      return json([]);
+      return json(weg);
     }
     return json([]);
   });

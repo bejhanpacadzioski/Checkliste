@@ -173,6 +173,140 @@ console.log("\n=== Teilen-Dialog ===");
   await page.close();
 }
 
+// ─── Die Startseite rechnet nur mit eigenen Listen ────────────────────
+/* Vorher wurden Fortschritt und offene Einträge aus `liste` berechnet,
+   und darin stand, je nach Reiter, mal die eigene, mal die geteilte
+   Liste. Wer einmal auf „Geteilt mit mir“ war, sah auf der Startseite
+   fremde Einträge. Dasselbe beim Suchen. */
+console.log("\n=== Startseite bleibt bei den eigenen Listen ===");
+{
+  const page = await browser.newPage({viewport: {width: 1280, height: 950}});
+  page.__jsFehler = [];
+  page.on("pageerror", e => page.__jsFehler.push(e.message));
+  await stubbe(page);
+  await page.goto(BASIS + "/index.html");
+  await page.waitForTimeout(1400);
+
+  const start = () => page.evaluate(() => ({
+    text: document.querySelector("#app").innerText,
+    kacheln: [...document.querySelectorAll(".kachel .k-titel")].map(k => k.innerText.trim())
+  }));
+
+  const vorher = await start();
+  pruefe(vorher.kacheln.some(k => /Päckliste/.test(k)), "eigene Liste als Kachel: " + vorher.kacheln.join(" · "));
+  pruefe(!vorher.text.includes("Mehl"), "kein fremder Eintrag auf der Startseite");
+
+  // Auf „Geteilt mit mir“ und wieder zurück
+  await page.click('.nav-item:has-text("Checklisten")');
+  await page.waitForTimeout(800);
+  await page.click('.cl-tabs button:has-text("Geteilt")');
+  await page.waitForTimeout(1000);
+  await page.click('.nav-item:has-text("Dashboard")');
+  await page.waitForTimeout(1000);
+
+  const nachher = await start();
+  pruefe(!nachher.text.includes("Mehl"), "auch danach kein „Mehl“ aus Andreas Liste");
+  pruefe(!nachher.text.includes("Termin suchen"), "und kein „Termin suchen“");
+  pruefe(!nachher.kacheln.some(k => /Andreas Vorrat|Gemeinsame Planung/.test(k)),
+    "keine fremden Kacheln: " + nachher.kacheln.join(" · "));
+  pruefe(nachher.kacheln.join() === vorher.kacheln.join(),
+    "die Startseite sieht aus wie vorher");
+
+  // Dasselbe nach einer Suche, die alles bis auf eine Liste wegfiltert
+  await page.click('.nav-item:has-text("Checklisten")');
+  await page.waitForTimeout(700);
+  await page.click('.cl-tabs button:has-text("Meine")');
+  await page.waitForTimeout(900);
+  await page.fill('.suchzeile input', "Wocheneinkauf");
+  await page.waitForTimeout(1200);
+  await page.click('.nav-item:has-text("Dashboard")');
+  await page.waitForTimeout(1000);
+  const nachSuche = await start();
+  pruefe(nachSuche.kacheln.join() === vorher.kacheln.join(),
+    "eine Suche verkleinert die Startseite nicht: " + nachSuche.kacheln.join(" · "));
+  pruefe(page.__jsFehler.length === 0, "keine JS-Fehler" + (page.__jsFehler[0] ? ": " + page.__jsFehler[0] : ""));
+  await page.close();
+}
+
+// ─── Freigabe an sich selbst beenden ──────────────────────────────────
+console.log("\n=== Freigabe beenden ===");
+{
+  const page = await browser.newPage({viewport: {width: 1280, height: 950}});
+  page.__jsFehler = [];
+  page.on("pageerror", e => page.__jsFehler.push(e.message));
+  await stubbe(page);
+  await page.goto(BASIS + "/index.html");
+  await page.waitForTimeout(1400);
+  await page.click('.nav-item:has-text("Checklisten")');
+  await page.waitForTimeout(800);
+
+  // Bei eigenen Listen darf das nicht angeboten werden
+  await page.click('.cl-card:has-text("Päckliste Südtirol") .menu-knopf');
+  await page.waitForTimeout(300);
+  const eigene = await page.$$eval('.cl-card:has-text("Päckliste Südtirol") .menu-liste button',
+    bs => bs.map(b => b.textContent.trim()));
+  pruefe(!eigene.some(e => /Freigabe beenden/.test(e)),
+    "bei der eigenen Liste kein „Freigabe beenden“: " + eigene.join(", "));
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
+
+  await page.click('.cl-tabs button:has-text("Geteilt")');
+  await page.waitForTimeout(1000);
+  pruefe(page.__db.checklist_shares.length === 2, "vorher zwei Freigaben an mich");
+
+  await page.click('.cl-card:has-text("Andreas Vorrat") .menu-knopf');
+  await page.waitForTimeout(300);
+  const geteilte = await page.$$eval('.cl-card:has-text("Andreas Vorrat") .menu-liste button',
+    bs => bs.map(b => b.textContent.trim()));
+  pruefe(geteilte.some(e => /Freigabe beenden/.test(e)),
+    "bei der geteilten Liste steht es da: " + geteilte.join(", "));
+
+  await page.click('.cl-card:has-text("Andreas Vorrat") .menu-liste button:has-text("Freigabe beenden")');
+  await page.waitForTimeout(500);
+  const dlg = await page.textContent(".modal-box");
+  pruefe(/Zurückholen kann nur/.test(dlg), "die Rückfrage sagt, dass man es nicht selbst rückgängig macht");
+
+  await page.click('.modal-actions button:has-text("Beenden")');
+  await page.waitForTimeout(1200);
+
+  const uebrig = page.__db.checklist_shares;
+  pruefe(uebrig.length === 1, "nur noch eine Freigabe (" + uebrig.length + ")");
+  pruefe(uebrig[0]?.checklist_id === "c4", "und zwar die andere — c4");
+  pruefe(page.__db.checklists.some(c => c.id === "c3"),
+    "Andreas Checkliste selbst ist noch da");
+  pruefe(!(await page.textContent(".cl-grid")).includes("Andreas Vorrat"),
+    "aus meiner Übersicht ist sie weg");
+  pruefe(page.__jsFehler.length === 0, "keine JS-Fehler" + (page.__jsFehler[0] ? ": " + page.__jsFehler[0] : ""));
+  await page.close();
+}
+
+// ─── Freigaben ganz ablehnen ──────────────────────────────────────────
+console.log("\n=== Keine Freigaben annehmen ===");
+{
+  const page = await browser.newPage({viewport: {width: 1280, height: 950}});
+  page.__jsFehler = [];
+  page.on("pageerror", e => page.__jsFehler.push(e.message));
+  await stubbe(page);
+  await page.goto(BASIS + "/index.html");
+  await page.waitForTimeout(1400);
+  await page.click('.nav-item:has-text("Einstellungen")');
+  await page.waitForTimeout(900);
+
+  const zeile = await page.textContent(".settings-wrap, #app");
+  pruefe(/Freigaben von anderen annehmen/.test(zeile), "der Schalter ist da");
+  pruefe(/Bereits\s+geteilte Listen bleiben/.test(zeile.replace(/\s+/g, " ")),
+    "und er sagt, dass bestehende Freigaben bleiben");
+
+  const kasten = page.locator('.setting-row:has-text("Freigaben von anderen annehmen") input');
+  pruefe(await kasten.isChecked(), "standardmässig an");
+  await kasten.click();
+  await page.waitForTimeout(800);
+  pruefe(page.__db.profiles.find(p => p.id === "u1").accepts_shares === false,
+    "aus — und im Profil vermerkt");
+  pruefe(page.__jsFehler.length === 0, "keine JS-Fehler" + (page.__jsFehler[0] ? ": " + page.__jsFehler[0] : ""));
+  await page.close();
+}
+
 await browser.close();
 console.log(fehler ? "\n" + fehler + " Prüfung(en) fehlgeschlagen" : "\nAlle Prüfungen bestanden.");
 process.exit(fehler ? 1 : 0);
