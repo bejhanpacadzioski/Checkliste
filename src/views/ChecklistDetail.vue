@@ -1,5 +1,6 @@
 <script setup>
 import {ref, computed} from "vue";
+import {starteZiehen} from "../lib/dragSort.js";
 import {useChecklists} from "../stores/checklists.js";
 import {useUi} from "../stores/ui.js";
 import {useSharing} from "../stores/sharing.js";
@@ -14,6 +15,34 @@ const ui = useUi();
 const sharing = useSharing();
 
 const neuerEintrag = ref({});     // katId|"" -> Text
+const zieht = ref(null);          // {katId, index} während des Ziehens
+
+/* Beim Ziehen: Griff festhalten, Ziel aus der Zeigerposition bestimmen
+   und erst beim Loslassen speichern. */
+function ziehenEintrag(ev, katId, index, blockId) {
+  zieht.value = {katId: blockId, index};
+  starteZiehen({
+    ev, index,
+    zeilen: () => [...document.querySelectorAll(`[data-liste="${blockId}"] .item-row`)],
+    aufVorschau: () => {},
+    aufAbschluss: async (von, nach) => {
+      zieht.value = null;
+      if (von !== nach) await cl.verschiebeEintrag(katId, von, nach);
+    }
+  });
+}
+
+function ziehenKategorie(ev, index) {
+  starteZiehen({
+    ev, index,
+    zeilen: () => [...document.querySelectorAll("#detailBody .cat-block")],
+    aufAbschluss: async (von, nach) => {
+      // Der Block "Ohne Kategorie" steht ausserhalb der Kategorienliste
+      const versatz = cl.ohneKategorie.length ? 1 : 0;
+      if (von !== nach) await cl.verschiebeKategorie(von - versatz, nach - versatz);
+    }
+  });
+}
 const prozent = computed(() => pct(cl.detailErledigt, cl.detailGesamt));
 
 function bloecke() {
@@ -100,8 +129,10 @@ async function pdfExport() {
         <div v-if="cl.laedtDetail" style="display:flex;justify-content:center;padding:48px"><div class="spinner"></div></div>
 
         <template v-else>
-          <section v-for="b in bloecke()" :key="b.id || 'ohne'" class="cat-block">
+          <section v-for="(b, bi) in bloecke()" :key="b.id || 'ohne'" class="cat-block">
             <div class="cat-header">
+              <button v-if="b.kat" class="griff" aria-label="Kategorie verschieben"
+                      @pointerdown="ev => ziehenKategorie(ev, bi)">⠿</button>
               <InlineEdit v-if="b.kat" class="cat-title" :model-value="b.titel"
                           @speichern="t => cl.benenneKategorie(b.kat, t)" />
               <span v-else class="cat-title">{{ b.titel }}</span>
@@ -110,13 +141,18 @@ async function pdfExport() {
               </button>
             </div>
 
-            <div v-for="it in b.eintraege" :key="it.id" class="item-row">
+            <div :data-liste="b.id || 'ohne'">
+            <div v-for="(it, ii) in b.eintraege" :key="it.id" class="item-row"
+                 :class="{zieht: zieht && zieht.katId === (b.id || 'ohne') && zieht.index === ii}">
+              <button class="griff" aria-label="Eintrag verschieben"
+                      @pointerdown="ev => ziehenEintrag(ev, b.kat ? b.kat.id : null, ii, b.id || 'ohne')">⠿</button>
               <input type="checkbox" :checked="it.is_checked" @change="cl.schalteEintrag(it)">
               <InlineEdit class="item-label" :class="{done: it.is_checked}" :model-value="it.title"
                           @speichern="t => cl.benenneEintrag(it, t)" />
               <button class="item-del" aria-label="Eintrag löschen" @click="cl.loescheEintrag(it, b.kat ? b.kat.id : null)">
                 <NavIcon name="trash" :size="13" />
               </button>
+            </div>
             </div>
 
             <form class="item-add" @submit.prevent="eintragHinzu(b.id)">
@@ -150,6 +186,11 @@ async function pdfExport() {
 .item-del{background:none;border:none;color:var(--muted);cursor:pointer;opacity:0;transition:opacity .15s;padding:4px}
 .item-row:hover .item-del{opacity:1}
 .item-add{display:flex;gap:6px;margin-top:10px}
+.griff{background:none;border:none;color:var(--muted);cursor:grab;font-size:15px;line-height:1;
+  padding:2px 4px;touch-action:none;opacity:.45;font-family:inherit}
+.griff:hover{opacity:1}
+.griff:active{cursor:grabbing}
+.item-row.zieht{opacity:.5;background:rgba(99,102,241,.06)}
 .item-add input{flex:1;padding:8px 11px;border:1px solid var(--border);border-radius:9px;background:var(--bg);
   color:var(--text);font-size:14px;font-family:inherit;outline:none}
 /* Ohne Hover (Touch) bliebe das Löschsymbol unsichtbar. */

@@ -46,7 +46,11 @@ function taste(e) {
 
       <div class="form-group" v-if="ui.modal.art === 'input'">
         <label>{{ ui.modal.input?.label || "Wert" }}</label>
-        <input ref="feld" type="text" v-model="eingabe"
+        <!-- typ="password" verdeckt die Eingabe; der Browser darf ein so
+             gesetztes Passwort nicht als eigenes Anmeldekennwort merken. -->
+        <input ref="feld" v-model="eingabe"
+               :type="ui.modal.input?.typ || 'text'"
+               :autocomplete="ui.modal.input?.typ === 'password' ? 'new-password' : 'off'"
                :placeholder="ui.modal.input?.placeholder || ''" @keydown="taste">
       </div>
 

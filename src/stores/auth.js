@@ -85,6 +85,15 @@ export const useAuth = defineStore("auth", {
       if (this.profile) this.profile.show_trips = v;
       if (this.user) await supabase.from("profiles").update({show_trips: v}).eq("id", this.user.id);
     },
+    /* Das Onboarding wird einmal pro Konto gezeigt. Der Zeitpunkt wird
+       im Profil vermerkt, damit es auf jedem Gerät verschwindet und
+       nicht nur in diesem Browser. */
+    async onboardingFertig() {
+      const ts = new Date().toISOString();
+      if (this.profile) this.profile.onboarded_at = ts;
+      await supabase.from("profiles").update({onboarded_at: ts}).eq("id", this.user.id);
+    },
+
     async setzeName(name) {
       if (!name || !this.user) return;
       if (this.profile) this.profile.display_name = name;

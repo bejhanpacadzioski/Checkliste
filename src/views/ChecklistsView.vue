@@ -5,10 +5,13 @@ import {useUi} from "../stores/ui.js";
 import {fmtD, pct} from "../lib/format.js";
 import ProgressRing from "../components/ProgressRing.vue";
 import NavIcon from "../components/NavIcon.vue";
+import ImportPanel from "../components/ImportPanel.vue";
 
 const cl = useChecklists();
 const ui = useUi();
 const sucheRoh = ref(cl.suche);
+const archivOffen = ref(false);
+const importOffen = ref(false);
 let timer = null;
 
 /* Erst nach einer kurzen Pause suchen: sonst eine Abfrage je Tastendruck. */
@@ -27,6 +30,54 @@ async function neu() {
   if (!titel) return;
   const erstellt = await cl.erstelle(titel);
   if (erstellt) cl.oeffne(erstellt.id);
+}
+
+/* App.vue ruft das auf, wenn aus dem Onboarding heraus "Leere
+   Checkliste" gewählt wurde. */
+defineExpose({neu});
+
+async function duplizieren(c) {
+  const titel = await ui.frageText({
+    titel: "Checkliste duplizieren",
+    sub: "Kategorien und Einträge werden kopiert, die Haken zurückgesetzt.",
+    input: {label: "Name", value: c.title + " Kopie"}
+  });
+  if (!titel) return;
+  ui.zeigeLader("Dupliziere…");
+  const neu = await cl.dupliziere(c.id, titel);
+  ui.schliesseLader();
+  ui.zeigeToast(neu ? "Dupliziert" : "Duplizieren fehlgeschlagen");
+}
+
+async function alsVorlage(c) {
+  const titel = await ui.frageText({
+    titel: "Als Vorlage speichern",
+    sub: "Die Checkliste wird als wiederverwendbare Vorlage kopiert.",
+    input: {label: "Name der Vorlage", value: c.title}
+  });
+  if (!titel) return;
+  ui.zeigeLader("Erstelle Vorlage…");
+  const ok = await cl.alsVorlageSpeichern(c.id, titel);
+  ui.schliesseLader();
+  ui.zeigeToast(ok ? "Vorlage erstellt" : "Vorlage konnte nicht erstellt werden");
+}
+
+async function archivieren(c) {
+  const ok = await ui.frage({
+    titel: "Archivieren?",
+    sub: "„" + c.title + "“ wird ausgeblendet. Im Archiv lässt sie sich jederzeit zurückholen.",
+    confirmLabel: "Archivieren"
+  });
+  if (!ok) return;
+  ui.zeigeLader("Archiviere…");
+  await cl.archiviere(c.id);
+  ui.schliesseLader();
+  ui.zeigeToast("Archiviert");
+}
+
+async function archivOeffnen() {
+  archivOffen.value = true;
+  await cl.ladeArchiv();
 }
 
 async function loeschen(c) {
@@ -54,6 +105,9 @@ async function loeschen(c) {
           <template v-else-if="cl.gesamt">{{ cl.gesamt }} Checklist{{ cl.gesamt !== 1 ? 'en' : 'e' }}</template>
         </p>
       </div>
+      <button class="btn btn-ghost btn-sm" @click="importOffen = true">
+        <NavIcon name="download" :size="14" />Importieren
+      </button>
       <button class="btn btn-primary btn-sm" @click="neu"><NavIcon name="plus" :size="14" />Neu</button>
     </div>
 
@@ -102,7 +156,9 @@ async function loeschen(c) {
               <span class="cl-date">{{ fmtD(c.created_at) }}</span>
             </div>
             <div class="cl-actions" v-if="cl.tab === 'mine'" @click.stop>
-              <button @click="cl.archiviere(c.id, true)">Archivieren</button>
+              <button @click="duplizieren(c)">Duplizieren</button>
+              <button @click="alsVorlage(c)">Als Vorlage</button>
+              <button @click="archivieren(c)">Archivieren</button>
               <button @click="loeschen(c)">Löschen</button>
             </div>
           </div>
@@ -113,10 +169,60 @@ async function loeschen(c) {
         <button class="btn btn-ghost btn-sm" @click="cl.mehrLaden()">Mehr laden</button>
       </div>
     </template>
+
+    <!-- Ohne diesen Bereich wäre "Archivieren" ein Einwegknopf: die Liste
+         verschwände aus der Übersicht und wäre nirgends mehr zu finden. -->
+    <section v-if="cl.tab === 'mine'" class="archiv">
+      <button v-if="!archivOffen" class="btn btn-ghost btn-sm" @click="archivOeffnen">
+        <NavIcon name="archive" :size="14" />Archiv anzeigen
+      </button>
+
+      <template v-else>
+        <div class="page-header" style="margin-top:8px">
+          <div><h2 class="page-title" style="font-size:18px">Archiv</h2>
+            <p class="page-sub">{{ cl.archiv.length }} archiviert</p></div>
+          <button class="btn btn-ghost btn-sm" @click="archivOffen = false">Schliessen</button>
+        </div>
+
+        <div v-if="cl.laedtArchiv" style="display:flex;justify-content:center;padding:24px"><div class="spinner"></div></div>
+        <div v-else-if="!cl.archiv.length" class="empty-state" style="padding:28px 0">
+          <div class="empty-icon">🗂️</div>
+          <div class="empty-title">Keine archivierten Checklisten</div>
+        </div>
+        <div v-else class="cl-grid">
+          <div v-for="a in cl.archiv" :key="a.id" class="cl-card">
+            <div class="cl-body">
+              <div class="cl-title">{{ a.title }}</div>
+              <div class="cl-desc">{{ a.description || 'Keine Beschreibung' }}</div>
+              <div class="cl-meta">
+                <span class="cl-date">archiviert am {{ fmtD(a.deleted_at) }}</span>
+              </div>
+              <div class="cl-actions">
+                <button @click="cl.stelleWiederHer(a.id)">Wiederherstellen</button>
+                <button @click="loeschen(a)">Endgültig löschen</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
+    </section>
+
+    <div v-if="importOffen" class="imp-overlay" @click.self="importOffen = false">
+      <div class="imp-fenster">
+        <ImportPanel @schliessen="importOffen = false"
+                     @fertig="id => { importOffen = false; cl.oeffne(id); }" />
+      </div>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .badge{font-size:11px;font-weight:600;color:var(--accent);background:rgba(99,102,241,.1);padding:2px 7px;border-radius:99px}
 .badge-owner{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--muted)}
+.imp-overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:60;
+  display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
+.imp-fenster{background:var(--card);border-radius:var(--r);width:100%;max-width:560px;
+  box-shadow:0 20px 60px rgba(0,0,0,.25)}
+@media(max-width:640px){.imp-overlay{padding:0}.imp-fenster{max-width:none;min-height:100%;border-radius:0}}
+.archiv{margin-top:28px;padding-top:18px;border-top:1px solid var(--border)}
 </style>

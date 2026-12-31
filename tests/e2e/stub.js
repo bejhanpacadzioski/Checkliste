@@ -38,9 +38,26 @@ export function standardDaten() {
       {id: "i4", category_id: null, checklist_id: "c1", title: "Reisepass", is_checked: false, sort_order: 5}
     ],
     checklist_shares: [],
-    templates: [{id: "t1", title: "Camping", description: "Grundausstattung", icon: "⛺",
-                 is_global: true, owner_id: null, deleted_at: null}],
-    template_categories: [], template_items: [], trips: [], trip_items: []
+    templates: [
+      {id: "t1", title: "Camping", description: "Grundausstattung", icon: "⛺",
+       is_global: true, owner_id: null, deleted_at: null},
+      {id: "t2", title: "Wochenende", description: "Kurztrip", icon: "🧳",
+       is_global: false, owner_id: "u1", organization_id: "o1", deleted_at: null}
+    ],
+    template_categories: [{id: "tk1", template_id: "t2", title: "Kleidung", sort_order: 10}],
+    template_items: [{id: "ti1", category_id: "tk1", title: "Zahnbürste", sort_order: 10}],
+    trips: [{id: "r1", title: "Südtirol im Mai", description: "", destination: "Meran",
+             owner_id: "u1", organization_id: "o1", deleted_at: null,
+             created_at: "2026-11-01T10:00:00Z"}],
+    trip_items: [
+      {id: "p1", trip_id: "r1", category: "accommodation", name: "Hotel Adler", provider: "Booking",
+       price: 820, currency: "CHF", persons: 2, status: "open", sort_order: 10,
+       booking_deadline: null, date_from: null, date_to: null, url: null, notes: null},
+      {id: "p2", trip_id: "r1", category: "flight_out", name: "Zürich → Bozen", provider: "Swiss",
+       price: 180, currency: "CHF", persons: 2, status: "booked", sort_order: 10,
+       booking_deadline: null, date_from: null, date_to: null, url: null, notes: null}
+    ],
+    trip_item_ratings: []
   };
 }
 
@@ -48,9 +65,20 @@ export function standardDaten() {
 function passt(zeile, params) {
   for (const [feld, roh] of params) {
     if (["select", "order", "limit", "offset", "on_conflict"].includes(feld)) continue;
-    const [op, ...rest] = String(roh).split(".");
+    let [op, ...rest] = String(roh).split(".");
+    // "not.is.null" und "not.eq.x": das führende not kehrt die Bedingung um
+    let verneint = false;
+    if (op === "not") { verneint = true; op = rest.shift(); }
     const wert = rest.join(".");
     const v = zeile[feld];
+    if (verneint) {
+      const trifft =
+        op === "is" ? (wert === "null" ? (v === null || v === undefined) : String(v) === wert)
+      : op === "eq" ? String(v) === wert
+      : false;
+      if (trifft) return false;
+      continue;
+    }
     if (op === "eq" && String(v) !== wert) return false;
     if (op === "neq" && String(v) === wert) return false;
     if (op === "is" && !(wert === "null" ? (v === null || v === undefined) : String(v) === wert)) return false;
@@ -114,6 +142,41 @@ export async function stubbe(page, daten = standardDaten(), opts = {}) {
     if (url.pathname.startsWith("/auth/v1/token")) return json({...{access_token: "t", refresh_token: "r", expires_in: 3600}, user: nutzerAntwort()});
     if (url.pathname.startsWith("/auth/v1/logout")) return route.fulfill({status: 204, headers: CORS, body: ""});
 
+    /* Edge Functions. Was sie serverseitig tun, wird hier so weit
+       nachgebildet, wie die Oberfläche es sieht. */
+    if (url.pathname.startsWith("/functions/v1/")) {
+      const name = url.pathname.split("/functions/v1/")[1];
+      const k = req.postDataJSON() || {};
+      if (name === "create-user") {
+        if (daten.profiles.some(p => p.email.toLowerCase() === String(k.email).toLowerCase()))
+          return json({error: "Diese E-Mail-Adresse wird bereits verwendet."}, 400);
+        const id = "u" + (daten.profiles.length + 1);
+        daten.profiles.push({id, display_name: k.display_name, email: k.email, is_disabled: false});
+        daten.organization_members.push({user_id: id, organization_id: k.organization_id, role: k.role});
+        return json({user_id: id});
+      }
+      if (name === "delete-user") {
+        daten.profiles = daten.profiles.filter(p => p.id !== k.user_id);
+        daten.organization_members = daten.organization_members.filter(m => m.user_id !== k.user_id);
+        return json({ok: true});
+      }
+      if (name === "set-user-password") {
+        if ("ban" in k) {
+          const p = daten.profiles.find(x => x.id === k.user_id);
+          if (p) p.is_disabled = !!k.ban;
+        }
+        return json({ok: true});
+      }
+      if (name === "import-checklist") {
+        return json({data: {
+          title: "Packliste Island",
+          categories: [{title: "Kleidung", items: ["Regenhose", "Wollsocken"]}],
+          uncategorized: ["Reisepass"]
+        }});
+      }
+      return json({error: "Unbekannte Funktion"}, 404);
+    }
+
     if (url.pathname.startsWith("/rest/v1/rpc/")) {
       const name = url.pathname.split("/rest/v1/rpc/")[1];
       const body = req.postDataJSON?.() || {};
@@ -152,8 +215,18 @@ export async function stubbe(page, daten = standardDaten(), opts = {}) {
     if (method === "POST") {
       const neu = req.postDataJSON();
       const liste = Array.isArray(neu) ? neu : [neu];
-      const angelegt = liste.map((r, i) => ({id: "neu" + (rows.length + i), ...r}));
-      angelegt.forEach(r => rows.push(r));
+      // upsert: supabase-js hängt ?on_conflict=a,b an und setzt den
+      // Prefer-Header. Vorhandene Zeile ändern statt eine zweite anlegen.
+      const konflikt = (url.searchParams.get("on_conflict") || "").split(",").filter(Boolean);
+      const angelegt = liste.map((r, i) => {
+        if (konflikt.length) {
+          const treffer = rows.find(z => konflikt.every(f => z[f] === r[f]));
+          if (treffer) { Object.assign(treffer, r); return treffer; }
+        }
+        const z = {id: "neu" + (rows.length + i), ...r};
+        rows.push(z);
+        return z;
+      });
       return einzeln ? json(angelegt[0], 201) : json(angelegt, 201);
     }
     if (method === "PATCH") {

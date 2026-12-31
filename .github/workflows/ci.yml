@@ -49,3 +49,5 @@ jobs:
           npx http-server . -p 8899 --silent &
           npx wait-on http://localhost:8899/index.html -t 30000
           node tests/e2e/smoke.mjs
+          node tests/e2e/features.mjs
+          node tests/e2e/bereiche.mjs

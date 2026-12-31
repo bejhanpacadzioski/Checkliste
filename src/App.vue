@@ -1,5 +1,5 @@
 <script setup>
-import {ref, computed, onMounted, watch} from "vue";
+import {ref, computed, onMounted, watch, nextTick} from "vue";
 import {useAuth} from "./stores/auth.js";
 import {useUi} from "./stores/ui.js";
 import {useChecklists} from "./stores/checklists.js";
@@ -24,6 +24,7 @@ import SharePanel from "./components/SharePanel.vue";
 const auth = useAuth();
 const ui = useUi();
 const cl = useChecklists();
+const checklistenAnsicht = ref(null);
 
 const ansicht = ref("Check");
 const sidebarOffen = ref(false);
@@ -44,6 +45,18 @@ const unterPillen = computed(() => {
   if (gruppe.value === "Mehr" && auth.isAdmin) return [{v: "Settings", t: "Einstellungen"}, {v: "Admin", t: "Admin"}];
   return [];
 });
+
+/* Aus dem Onboarding heraus: zur Checklistenansicht wechseln und die
+   neue Liste gleich aufschlagen. */
+async function oeffneListe(id) {
+  zeige("Check");
+  await cl.oeffne(id);
+}
+async function neueListe() {
+  zeige("Check");
+  await nextTick();
+  checklistenAnsicht.value?.neu();
+}
 
 function zeige(v) {
   if (!erlaubteAnsichten.value.includes(v)) v = "Home";
@@ -149,8 +162,9 @@ watch(() => auth.angemeldet, async an => {
       </header>
 
       <div id="content">
-        <HomeView v-if="ansicht === 'Home'" @oeffne="zeige" />
-        <ChecklistsView v-else-if="ansicht === 'Check'" />
+        <HomeView v-if="ansicht === 'Home'" @oeffne="zeige"
+                  @oeffne-liste="oeffneListe" @neu="neueListe" />
+        <ChecklistsView v-else-if="ansicht === 'Check'" ref="checklistenAnsicht" />
         <TemplatesView v-else-if="ansicht === 'Tpl'" />
         <TripsView v-else-if="ansicht === 'Trips'" />
         <SettingsView v-else-if="ansicht === 'Settings'" @admin="zeige('Admin')" />

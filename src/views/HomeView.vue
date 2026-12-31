@@ -2,13 +2,36 @@
 import {computed} from "vue";
 import {useAuth} from "../stores/auth.js";
 import {useChecklists} from "../stores/checklists.js";
+import {useUi} from "../stores/ui.js";
 import {pct} from "../lib/format.js";
 import ProgressRing from "../components/ProgressRing.vue";
 import NavIcon from "../components/NavIcon.vue";
+import Onboarding from "../components/Onboarding.vue";
 
 const auth = useAuth();
 const cl = useChecklists();
-const emit = defineEmits(["oeffne"]);
+const ui = useUi();
+const emit = defineEmits(["oeffne", "oeffneListe", "neu"]);
+
+/* Beim ersten Start steht statt eines leeren Dashboards eine Auswahl
+   fertiger Listen. Gezeigt wird es nur, solange im Profil kein
+   Abschluss vermerkt ist — nicht nur in diesem Browser. */
+const zeigtOnboarding = computed(() =>
+  auth.profile && !auth.profile.onboarded_at && !cl.liste.length && !cl.laedt);
+
+async function ausStarter(s) {
+  ui.zeigeLader("Erstelle…");
+  const id = await cl.erstelleAusText({titel: s[0], icon: s[1], beschreibung: s[2], text: s[3]});
+  await auth.onboardingFertig();
+  ui.schliesseLader();
+  if (id) emit("oeffneListe", id);
+  else ui.zeigeToast("Checkliste konnte nicht erstellt werden");
+}
+
+async function leereListe() {
+  await auth.onboardingFertig();
+  emit("neu");
+}
 
 const vorname = computed(() => (auth.anzeigename || "").split(" ")[0] || "");
 const gruss = computed(() => {
@@ -29,7 +52,12 @@ const offene = computed(() => cl.liste
 </script>
 
 <template>
-  <div style="padding:20px 24px 32px">
+  <Onboarding v-if="zeigtOnboarding"
+              @starter="ausStarter"
+              @leer="leereListe"
+              @ueberspringen="auth.onboardingFertig()" />
+
+  <div v-else style="padding:20px 24px 32px">
     <div class="page-header">
       <div>
         <h1 class="page-title">{{ gruss }}{{ vorname ? ', ' + vorname : '' }}</h1>

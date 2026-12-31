@@ -50,5 +50,6 @@ defineProps({name: {type: String, required: true}, size: {type: [Number, String]
     <template v-else-if="name === 'archive'">
       <rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8M10 12h4"/>
     </template>
+    <template v-else-if="name === 'download'"><path d="M12 3v12"/><polyline points="7 11 12 16 17 11"/><path d="M4 20h16"/></template>
   </svg>
 </template>
