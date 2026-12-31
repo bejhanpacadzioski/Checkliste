@@ -40,8 +40,9 @@ async function hinzufuegen() {
         <div class="form-group">
           <label>Berechtigung</label>
           <select v-model="recht">
-            <option value="read">Lesen (nur ansehen)</option>
-            <option value="edit">Bearbeiten (Einträge abhaken &amp; hinzufügen)</option>
+            <option value="read">Lesen — nur ansehen</option>
+            <option value="edit">Bearbeiten — Einträge abhaken, hinzufügen, ändern</option>
+            <option value="full">Vollen Zugriff — zusätzlich löschen und weitergeben</option>
           </select>
         </div>
         <button class="btn btn-primary" type="submit" style="width:100%" :disabled="sharing.laedt">
@@ -65,6 +66,7 @@ async function hinzufuegen() {
           <select :value="f.permission" @change="e => sharing.aendereRecht(f.id, e.target.value)">
             <option value="read">Lesen</option>
             <option value="edit">Bearbeiten</option>
+            <option value="full">Vollen Zugriff</option>
           </select>
           <button class="icon-btn" aria-label="Freigabe entfernen" @click="sharing.entferne(f.id)">
             <NavIcon name="trash" :size="14" />

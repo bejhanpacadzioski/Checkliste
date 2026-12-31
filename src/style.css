@@ -271,7 +271,18 @@ html.dark .checkrow:hover{background:rgba(129,140,248,.07)}
 #editUserOverlay.open{opacity:1;pointer-events:all}
 #editUserPanel{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);background:var(--surface);border-left:1px solid var(--border);box-shadow:var(--shadow-lg);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .26s cubic-bezier(.4,0,.2,1);z-index:151;overflow-y:auto;padding:24px}
 #editUserOverlay.open #editUserPanel{transform:translateX(0)}
-@media(max-width:768px){
+/* Die mobile Gestalt hing allein an der Breite, die der Browser der
+   Seite gibt. Nach der Rückkehr von der Google-Anmeldung zeichnet
+   Android die Seite aber zeitweise in Desktop-Breite (rund 980 statt
+   400), und die App erschien in der Desktop-Fassung, bis man neu lud.
+
+   Die beiden zusätzlichen Bedingungen fragen nicht nach der Breite der
+   Seite, sondern nach dem Gerät: ein Bildschirm bis 820 Pixel, bedient
+   mit dem Finger statt mit einem Zeiger. Das gilt auf einem Telefon
+   auch dann, wenn die Seite gerade zu breit gezeichnet wird. */
+@media(max-width:768px),
+      (max-device-width:820px) and (pointer:coarse),
+      (max-device-width:820px) and (hover:none){
   #sidebar{position:fixed;top:0;left:0;bottom:0;z-index:50;transform:translateX(-100%);box-shadow:var(--shadow-lg)}
   #sidebar.open{transform:translateX(0)}
   #sidebarBackdrop{display:none;position:fixed;inset:0;background:rgba(15,23,42,.4);z-index:49}

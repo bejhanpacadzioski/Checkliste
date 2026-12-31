@@ -55,3 +55,4 @@ jobs:
           node tests/e2e/gestaltung.mjs
           node tests/e2e/papierkorb.mjs
           node tests/e2e/detail.mjs
+          node tests/e2e/rechte.mjs

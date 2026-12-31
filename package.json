@@ -1,7 +1,7 @@
 {
   "name": "checklists-by-bejhan",
-  "version": "6.5.2",
-  "buildStamp": "31.12.2026, 12:55",
+  "version": "6.6.0",
+  "buildStamp": "31.12.2026, 13:09",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "node tests/e2e/smoke.mjs && node tests/e2e/features.mjs && node tests/e2e/bereiche.mjs && node tests/e2e/mobil.mjs && node tests/e2e/gestaltung.mjs && node tests/e2e/papierkorb.mjs && node tests/e2e/detail.mjs"
+    "test:e2e": "node tests/e2e/smoke.mjs && node tests/e2e/features.mjs && node tests/e2e/bereiche.mjs && node tests/e2e/mobil.mjs && node tests/e2e/gestaltung.mjs && node tests/e2e/papierkorb.mjs && node tests/e2e/detail.mjs && node tests/e2e/rechte.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.95.0",
