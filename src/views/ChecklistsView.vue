@@ -11,6 +11,7 @@ const cl = useChecklists();
 const ui = useUi();
 const sucheRoh = ref(cl.suche);
 const archivOffen = ref(false);
+const papierkorbOffen = ref(false);
 const importOffen = ref(false);
 let timer = null;
 
@@ -99,17 +100,52 @@ async function archivOeffnen() {
   await cl.ladeArchiv();
 }
 
+/* Löschen fragt nicht mehr nach. Es ist umkehrbar geworden, und ein
+   Dialog, den man gewohnheitsmässig wegklickt, schützt ohnehin nicht —
+   der Weg zurück schon. */
 async function loeschen(c) {
+  const ok = await cl.inDenPapierkorb(c.id);
+  if (!ok) { ui.zeigeToast("Konnte nicht gelöscht werden"); return; }
+  ui.zeigeToastMitAktion("„" + c.title + "“ in den Papierkorb", "Rückgängig",
+    () => cl.ausPapierkorb(c.id));
+}
+
+async function papierkorbOeffnen() {
+  papierkorbOffen.value = true;
+  await cl.ladePapierkorb();
+}
+
+async function zurueckholen(c) {
+  const ok = await cl.ausPapierkorb(c.id);
+  ui.zeigeToast(ok ? "„" + c.title + "“ ist zurück" : "Konnte nicht zurückgeholt werden");
+}
+
+async function wirklichLoeschen(c) {
   const ok = await ui.frage({
-    titel: "Checkliste endgültig löschen?",
-    sub: "„" + c.title + "“ wird unwiderruflich gelöscht — samt aller Kategorien und Einträge.",
-    confirmLabel: "Löschen", danger: true
+    titel: "Endgültig löschen?",
+    sub: "„" + c.title + "“ wird samt aller Kategorien und Einträge unwiderruflich entfernt. "
+       + "Das lässt sich nicht rückgängig machen.",
+    confirmLabel: "Endgültig löschen", danger: true
   });
   if (!ok) return;
   ui.zeigeLader("Lösche…");
-  await cl.loesche(c.id);
+  await cl.endgueltigLoeschen(c.id);
   ui.schliesseLader();
-  ui.zeigeToast("Gelöscht");
+  ui.zeigeToast("Endgültig gelöscht");
+}
+
+async function papierkorbLeeren() {
+  const n = cl.papierkorb.length;
+  const ok = await ui.frage({
+    titel: "Papierkorb leeren?",
+    sub: n + (n === 1 ? " Checkliste wird" : " Checklisten werden") + " unwiderruflich entfernt.",
+    confirmLabel: "Leeren", danger: true
+  });
+  if (!ok) return;
+  ui.zeigeLader("Lösche…");
+  await cl.leerePapierkorb();
+  ui.schliesseLader();
+  ui.zeigeToast("Papierkorb geleert");
 }
 </script>
 
@@ -191,7 +227,7 @@ async function loeschen(c) {
               </button>
               <div class="menu-strich"></div>
               <button role="menuitem" class="gefahr" @click="menuZu(); loeschen(c)">
-                <NavIcon name="trash" :size="14" />Löschen
+                <NavIcon name="trash" :size="14" />In den Papierkorb
               </button>
             </div>
           </div>
@@ -244,7 +280,55 @@ async function loeschen(c) {
               </div>
               <div class="cl-actions">
                 <button @click="cl.stelleWiederHer(a.id)">Wiederherstellen</button>
-                <button @click="loeschen(a)">Endgültig löschen</button>
+                <button class="rot" @click="wirklichLoeschen(a)">Endgültig löschen</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
+    </section>
+
+    <!-- Papierkorb: Gelöschtes bleibt hier, bis es von Hand entfernt
+         wird. Ohne diesen Bereich wäre „Löschen“ ein Einwegknopf. -->
+    <section v-if="cl.tab === 'mine'" class="archiv">
+      <button v-if="!papierkorbOffen" class="btn btn-ghost btn-sm" @click="papierkorbOeffnen">
+        <NavIcon name="trash" :size="14" />Papierkorb
+      </button>
+
+      <template v-else>
+        <div class="page-header" style="margin-top:8px">
+          <div><h2 class="page-title" style="font-size:18px">Papierkorb</h2>
+            <p class="page-sub">
+              <template v-if="cl.papierkorb.length">
+                {{ cl.papierkorb.length }} gelöscht — hier liegen sie, bis du sie endgültig entfernst
+              </template>
+              <template v-else>leer</template>
+            </p></div>
+          <div class="kopf-tasten">
+            <button v-if="cl.papierkorb.length" class="btn btn-ghost btn-sm rot" @click="papierkorbLeeren">
+              Leeren
+            </button>
+            <button class="btn btn-ghost btn-sm" @click="papierkorbOffen = false">Schliessen</button>
+          </div>
+        </div>
+
+        <div v-if="cl.laedtPapierkorb" style="display:flex;justify-content:center;padding:24px"><div class="spinner"></div></div>
+        <div v-else-if="!cl.papierkorb.length" class="empty-state" style="padding:28px 0">
+          <div class="empty-icon">🗑️</div>
+          <div class="empty-title">Der Papierkorb ist leer</div>
+          <div class="empty-sub">Gelöschte Checklisten landen hier und lassen sich zurückholen.</div>
+        </div>
+        <div v-else class="cl-grid">
+          <div v-for="w in cl.papierkorb" :key="w.id" class="cl-card">
+            <div class="cl-body">
+              <div class="cl-title"><span v-if="w.icon" class="cl-sym">{{ w.icon }}</span>{{ w.title }}</div>
+              <div class="cl-desc">{{ w.description || 'Keine Beschreibung' }}</div>
+              <div class="cl-meta">
+                <span class="cl-date">gelöscht am {{ fmtD(w.deleted_at) }}</span>
+              </div>
+              <div class="cl-actions">
+                <button @click="zurueckholen(w)">Zurückholen</button>
+                <button class="rot" @click="wirklichLoeschen(w)">Endgültig löschen</button>
               </div>
             </div>
           </div>
@@ -271,6 +355,8 @@ async function loeschen(c) {
 @media(max-width:640px){.imp-overlay{padding:0}.imp-fenster{max-width:none;min-height:100%;border-radius:0}}
 .cl-sym{margin-right:7px}
 .archiv{margin-top:28px;padding-top:18px;border-top:1px solid var(--border)}
+.cl-actions .rot,.btn.rot{color:var(--danger)}
+.cl-actions .rot:hover,.btn.rot:hover{border-color:var(--danger);background:rgba(239,68,68,.06)}
 
 /* ---- Kopfzeile ---------------------------------------------------
    Titel und Zähler bleiben beieinander; die Knöpfe stehen rechts und

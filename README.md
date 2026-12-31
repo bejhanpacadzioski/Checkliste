@@ -73,6 +73,23 @@ der Client kann sie nicht umgehen.
   mit Inhalten verknüpfen, bevor ihr Inhaber zustimmen kann).
 * Die Rolle „Admin“ verwaltet Personen und Rollen, nicht deren Inhalte.
 
+## Archiv und Papierkorb
+
+Zwei verschiedene Dinge, die sich dieselben zwei Spalten teilen:
+
+| | `archived` | `deleted_at` | wo sichtbar |
+|---|---|---|---|
+| aktiv | `false` | `null` | Übersicht |
+| archiviert — bewusst abgelegt | `true` | Zeitpunkt | Archiv |
+| gelöscht — soll zurückholbar sein | `false` | Zeitpunkt | Papierkorb |
+
+Endgültig entfernt wird nur aus dem Papierkorb heraus, nach einer
+Rückfrage. `sql/007_papierkorb.sql` sorgt dafür, dass `deleted_at`,
+`archived` und `owner_id` nur von der Besitzerin oder dem Besitzer
+geändert werden können — die Regel `checklists_update` erlaubt das
+Schreiben sonst auch jedem mit Bearbeitungsrecht, und der wäre damit in
+der Lage, eine geteilte Liste aus fremder Sicht verschwinden zu lassen.
+
 ## Anmeldung
 
 Zwei Wege: E-Mail mit Passwort, und Google.

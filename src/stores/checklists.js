@@ -31,6 +31,8 @@ export const useChecklists = defineStore("checklists", {
     laedtDetail: false,
     archiv: [],
     laedtArchiv: false,
+    papierkorb: [],
+    laedtPapierkorb: false,
     _laufend: null
   }),
   getters: {
@@ -421,8 +423,11 @@ export const useChecklists = defineStore("checklists", {
       const auth = useAuth();
       this.laedtArchiv = true;
       try {
+        /* archived unterscheidet Archiv von Papierkorb: beide tragen
+           ein deleted_at, aber nur das Archiv ist bewusst abgelegt. */
         const {data} = await supabase.from("checklists").select("*")
           .eq("owner_id", auth.user.id)
+          .eq("archived", true)
           .not("deleted_at", "is", null)
           .order("deleted_at", {ascending: false});
         this.archiv = data || [];
@@ -528,14 +533,58 @@ export const useChecklists = defineStore("checklists", {
       await this.speichereKategorieReihenfolge();
     },
 
-    async loesche(id) {
+    /* Löschen legt zunächst nur ab. Fünf Listen waren an einem
+       Nachmittag unwiderruflich weg — ein Bestätigungsdialog allein
+       hilft dagegen wenig, wenn man ihn fünfmal hintereinander
+       wegklickt. Endgültig entfernt wird erst im Papierkorb.
+
+       archived bleibt dabei false: daran unterscheiden sich Papierkorb
+       (versehentlich weg) und Archiv (bewusst abgelegt). */
+    async inDenPapierkorb(id) {
+      const auth = useAuth();
+      const r = await supabase.from("checklists").update({
+        deleted_at: new Date().toISOString(), deleted_by: auth.user.id
+      }).eq("id", id).eq("owner_id", auth.user.id).select("id");
+      if (r.error || !r.data?.length) return false;
+      if (this.offen?.id === id) this.schliesse();
+      await this.ladeListe();
+      return true;
+    },
+
+    async ausPapierkorb(id) {
+      const r = await supabase.from("checklists")
+        .update({deleted_at: null, deleted_by: null}).eq("id", id).select("id");
+      if (r.error || !r.data?.length) return false;
+      await Promise.all([this.ladePapierkorb(), this.ladeListe()]);
+      return true;
+    },
+
+    async ladePapierkorb() {
+      const auth = useAuth();
+      this.laedtPapierkorb = true;
+      try {
+        const {data} = await supabase.from("checklists").select("*")
+          .eq("owner_id", auth.user.id)
+          .eq("archived", false)
+          .not("deleted_at", "is", null)
+          .order("deleted_at", {ascending: false});
+        this.papierkorb = data || [];
+      } finally { this.laedtPapierkorb = false; }
+    },
+
+    /* Das eigentliche Löschen — nur noch aus dem Papierkorb heraus. */
+    async endgueltigLoeschen(id) {
       const kats = await supabase.from("checklist_categories").select("id").eq("checklist_id", id);
       const katIds = (kats.data || []).map(c => c.id);
       if (katIds.length) await supabase.from("checklist_items").delete().in("category_id", katIds);
       await supabase.from("checklist_items").delete().eq("checklist_id", id).is("category_id", null);
       await supabase.from("checklist_categories").delete().eq("checklist_id", id);
       await supabase.from("checklists").delete().eq("id", id);
-      await this.ladeListe();
+      await Promise.all([this.ladePapierkorb(), this.ladeListe()]);
+    },
+
+    async leerePapierkorb() {
+      for (const c of [...this.papierkorb]) await this.endgueltigLoeschen(c.id);
     },
 
     /* Die Daten, die der PDF-Export braucht — in der Reihenfolge, in der
