@@ -54,3 +54,4 @@ jobs:
           node tests/e2e/mobil.mjs
           node tests/e2e/gestaltung.mjs
           node tests/e2e/papierkorb.mjs
+          node tests/e2e/detail.mjs

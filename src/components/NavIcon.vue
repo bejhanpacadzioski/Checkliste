@@ -62,5 +62,10 @@ defineProps({name: {type: String, required: true}, size: {type: [Number, String]
       <rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8M10 12h4"/>
     </template>
     <template v-else-if="name === 'download'"><path d="M12 3v12"/><polyline points="7 11 12 16 17 11"/><path d="M4 20h16"/></template>
+    <template v-else-if="name === 'smiley'">
+      <circle cx="12" cy="12" r="9"/><path d="M8.5 14a4.5 4.5 0 0 0 7 0"/>
+      <circle cx="9.2" cy="10" r=".9" fill="currentColor" stroke="none"/>
+      <circle cx="14.8" cy="10" r=".9" fill="currentColor" stroke="none"/>
+    </template>
   </svg>
 </template>

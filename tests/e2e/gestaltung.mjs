@@ -114,6 +114,37 @@ pruefe(!(await page.isVisible(".menu-liste")), "Escape schliesst das Menü");
 
 pruefe(page.__jsFehler.length === 0, "keine JS-Fehler" + (page.__jsFehler[0] ? ": " + page.__jsFehler[0] : ""));
 
+// ─── Der Symbolknopf im Detail ────────────────────────────────────────
+console.log("\n=== Symbolknopf lügt nicht über seine Funktion ===");
+{
+  await page.click('.nav-item:has-text("Checklisten")');
+  await page.waitForTimeout(900);
+  await page.click('.cl-card:has-text("Wocheneinkauf") .cl-body');
+  await page.waitForTimeout(1100);
+
+  const knopf = await page.$(".sym-btn");
+  pruefe(!!knopf, "der Symbolknopf ist da");
+
+  const t = (await page.textContent(".sym-btn")).trim();
+  pruefe(!t.includes("+") && !t.includes("＋"),
+    "er zeigt kein Plus mehr" + (t ? " (zeigt: " + t + ")" : " (zeigt ein Bild)"));
+  pruefe(await page.isVisible(".sym-btn svg"), "sondern eine Zeichnung");
+
+  const st = await page.$eval(".sym-btn", e => {
+    const c = getComputedStyle(e);
+    return {rand: c.borderTopColor, deckkraft: c.opacity, label: e.getAttribute("aria-label")};
+  });
+  pruefe(/rgba\(0, 0, 0, 0\)|transparent/.test(st.rand),
+    "ohne Rahmen, der nach Aktionsknopf aussieht (" + st.rand + ")");
+  pruefe(parseFloat(st.deckkraft) < 1, "zurückgenommen (" + st.deckkraft + ")");
+  pruefe(st.label === "Symbol wählen", "und benennt sich richtig: " + st.label);
+
+  await page.click(".sym-btn");
+  await page.waitForTimeout(500);
+  pruefe(await page.isVisible(".sym-fenster"), "ein Klick öffnet die Symbolauswahl");
+  pruefe(page.__jsFehler.length === 0, "keine JS-Fehler" + (page.__jsFehler[0] ? ": " + page.__jsFehler[0] : ""));
+}
+
 await browser.close();
 console.log(fehler ? "\n" + fehler + " Prüfung(en) fehlgeschlagen" : "\nAlle Prüfungen bestanden.");
 process.exit(fehler ? 1 : 0);
