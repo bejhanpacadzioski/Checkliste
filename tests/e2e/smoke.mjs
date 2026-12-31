@@ -25,7 +25,7 @@ for (const [geraet, viewport] of [["Desktop", {width: 1280, height: 900}], ["Mob
 
   // Navigation durch alle Ansichten
   for (const [knopf, erwartet] of [
-    ["Dashboard", "Weitermachen"], ["Checklisten", "Checklisten"],
+    ["Dashboard", "Als Nächstes"], ["Checklisten", "Checklisten"],
     ["Vorlagen", "Baupläne"], ["Reisen", "Reisen"], ["Einstellungen", "Konto"]
   ]) {
     const sel = geraet === "Desktop" ? `.nav-item:has-text("${knopf}")` : null;

@@ -245,7 +245,9 @@ console.log("\n=== Escape ===");
   pruefe((await page.locator("#detailOverlay.open").count()) === 0, "Escape schliesst das Detailfenster");
 
   await page.hover('.cl-card:has-text("Wocheneinkauf")');
-  await page.click('.cl-card:has-text("Wocheneinkauf") button:has-text("Archivieren")');
+  await page.click('.cl-card:has-text("Wocheneinkauf") .menu-knopf');
+await page.waitForTimeout(250);
+await page.click('.cl-card:has-text("Wocheneinkauf") .menu-liste button:has-text("Archivieren")');
   await page.waitForTimeout(350);
   await page.keyboard.press("Escape");
   await page.waitForTimeout(500);

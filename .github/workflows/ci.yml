@@ -51,3 +51,5 @@ jobs:
           node tests/e2e/smoke.mjs
           node tests/e2e/features.mjs
           node tests/e2e/bereiche.mjs
+          node tests/e2e/mobil.mjs
+          node tests/e2e/gestaltung.mjs

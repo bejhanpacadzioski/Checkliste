@@ -186,7 +186,18 @@ async function pdfExport() {
 .detail-title{font-size:19px;font-weight:700;flex:1;min-width:140px;border:none;background:none;color:var(--text);font-family:inherit}
 .detail-actions{display:flex;gap:6px}
 .detail-progress{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--border);font-size:13px;color:var(--muted)}
-#detailBody{padding:18px 20px 90px}
+/* Der scrollende Bereich des Detailfensters.
+
+   min-height:0 ist hier entscheidend und nicht wegzulassen: ein
+   Flex-Element bekommt von sich aus min-height:auto und schrumpft
+   deshalb nie unter die Höhe seines Inhalts. Ohne diese Zeile wächst
+   der Bereich über das Fenster hinaus, overflow-y greift nie, und die
+   Liste lässt sich nicht scrollen — sie ist unten einfach abgeschnitten.
+
+   overscroll-behavior verhindert, dass das Wischen am Ende der Liste
+   auf die Seite dahinter durchschlägt. */
+#detailBody{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;padding:18px 20px 90px}
 .cat-block{margin-bottom:22px}
 .cat-header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .cat-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--accent);flex:1;

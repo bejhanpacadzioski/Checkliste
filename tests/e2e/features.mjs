@@ -22,7 +22,9 @@ console.log("=== Archiv ===");
 pruefe(await page.isVisible('button:has-text("Archiv anzeigen")'), "Archiv ist erreichbar");
 // Archivieren
 await page.hover('.cl-card:has-text("Wocheneinkauf")');
-await page.click('.cl-card:has-text("Wocheneinkauf") button:has-text("Archivieren")');
+await page.click('.cl-card:has-text("Wocheneinkauf") .menu-knopf');
+await page.waitForTimeout(250);
+await page.click('.cl-card:has-text("Wocheneinkauf") .menu-liste button:has-text("Archivieren")');
 await page.waitForTimeout(350);
 await page.click('#modalOverlay .btn-primary');
 await page.waitForTimeout(700);
@@ -40,7 +42,9 @@ pruefe(page.__db.checklists.find(c => c.id === "c2").deleted_at === null, "Wiede
 console.log("\n=== Duplizieren ===");
 const vorher = page.__db.checklists.length;
 await page.hover('.cl-card:has-text("Päckliste Südtirol")');
-await page.click('.cl-card:has-text("Päckliste Südtirol") button:has-text("Duplizieren")');
+await page.click('.cl-card:has-text("Päckliste Südtirol") .menu-knopf');
+await page.waitForTimeout(250);
+await page.click('.cl-card:has-text("Päckliste Südtirol") .menu-liste button:has-text("Duplizieren")');
 await page.waitForTimeout(400);
 const vorschlag = await page.inputValue("#modalOverlay input");
 pruefe(vorschlag === "Päckliste Südtirol Kopie", "Name wird vorgeschlagen: " + vorschlag);
@@ -54,7 +58,9 @@ pruefe(kopieItems.every(i => i.id === "i1" || i.is_checked === false), "Haken in
 console.log("\n=== Als Vorlage ===");
 const tplVorher = page.__db.templates.length;
 await page.hover('.cl-card:has-text("Päckliste Südtirol")');
-await page.click('.cl-card:has-text("Päckliste Südtirol") button:has-text("Als Vorlage")');
+await page.click('.cl-card:has-text("Päckliste Südtirol") .menu-knopf');
+await page.waitForTimeout(250);
+await page.click('.cl-card:has-text("Päckliste Südtirol") .menu-liste button:has-text("Als Vorlage")');
 await page.waitForTimeout(400);
 await page.click("#modalOverlay .btn-primary");
 await page.waitForTimeout(1200);
