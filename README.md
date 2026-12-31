@@ -1,97 +1,80 @@
 # Checklists by Bejhan
 
-Progressive Web App für Checklisten, Vorlagen und Reiseplanung.
-Eine `index.html` ohne Build-Schritt, Backend ist Supabase.
+Progressive Web App für Checklisten: anlegen, abhaken, teilen, als PDF
+exportieren. Vue 3 im Frontend, Supabase (Postgres) als Backend,
+ausgeliefert über GitHub Pages.
 
-**Version 5.0.0**
+## Aufbau
 
-## Einrichtung
+```
+src/
+  index.html          Einstiegsseite (Vite-Vorlage)
+  main.js             Startpunkt: Vue, Pinia, Schreibwächter, Service Worker
+  App.vue             Rahmen: Navigation, Seitenleiste, untere Leiste
+  style.css           App-weite Gestaltung
+  lib/                Ohne Vue und ohne DOM, damit ohne Browser testbar
+    supabase.js         Client + Schreibwächter
+    format.js           Datum, Prozente, Dateinamen, E-Mail-Prüfung
+    pdf.js              Beide PDF-Wege (Druck und Ankreuzfelder)
+    caret.js            Cursorposition aus einem Klick berechnen
+    version.js          Version und Baustand (beim Bauen eingesetzt)
+  stores/             Zustand und Datenbankzugriffe (Pinia)
+  views/              Eine Datei je Ansicht
+  components/         Wiederverwendbare Bausteine
+sql/                  Migrationen, fortlaufend nummeriert
+tests/
+  unit/               Vitest, ohne Browser
+  e2e/                Playwright gegen den gebauten Stand
+```
 
-### 1. Datenbank
+Gebaut wird **in das Wurzelverzeichnis** (`index.html`, `assets/`, `sw.js`),
+nicht nach `dist/`. Grund: GitHub Pages liefert diese Seite vom Branch aus.
+Das Ergebnis des Bauens gehört deshalb mit in den Commit; die CI prüft, dass
+es zum Quellcode passt.
 
-Die SQL-Dateien im Ordner `sql/` **in dieser Reihenfolge** im Supabase
-SQL-Editor ausführen:
+## Entwickeln
 
-| Datei | Inhalt |
-|---|---|
-| `001_schema.sql` | Tabellen, Spalten, Indizes |
-| `002_functions.sql` | Hilfsfunktionen, Signup-Trigger, RPCs |
-| `003_rls.sql` | Row Level Security für alle Tabellen |
-| `004_seed.sql` | Bestandsdaten nachziehen, ersten Super Admin setzen |
+```bash
+npm install
+npm run dev        # Entwicklungsserver mit sofortiger Aktualisierung
+npm run test       # Unit-Tests
+npm run build      # erzeugt index.html, assets/, sw.js, manifest.json
+```
 
-Alle Dateien sind idempotent und können erneut ausgeführt werden.
+Browser-Tests gegen den gebauten Stand:
 
-In `004_seed.sql` am Ende die eigene E-Mail eintragen und die zwei
-auskommentierten Zeilen aktivieren, um den ersten Super Admin zu setzen.
+```bash
+npm run build
+npx http-server . -p 8899 --silent &
+node tests/e2e/smoke.mjs
+```
 
-> **Wichtig:** Vor dieser Migration war RLS auf `checklists`,
-> `checklist_categories` und `checklist_items` deaktiviert — mit dem
-> Publishable Key waren die Daten aller Nutzer lesbar. `003_rls.sql`
-> schliesst das. Ohne diese Migration ist die App nicht für fremde
-> Nutzer geeignet.
+## Version und Baustand
 
-### 2. Supabase Auth
+Beide stehen in `package.json` (`version`, `buildStamp`) und werden beim
+Bauen in die App, den Service Worker und `manifest.json` eingesetzt. Bei
+jeder Änderung beide hochzählen beziehungsweise aktualisieren — die App
+zeigt sie unten in der Seitenleiste an, damit erkennbar ist, welcher Stand
+gerade läuft.
 
-Unter **Authentication → Sign In / Providers → Email**:
+Der Service Worker führt eine feste Liste der Dateien, die er vorhält, und
+wird darum beim Bauen erzeugt. Von Hand ändern bringt nichts.
 
-- **Enable Signup** einschalten (sonst schlägt die Registrierung fehl)
-- **Confirm email** einschalten (empfohlen)
+## Zugriffsregeln
 
-Unter **Authentication → URL Configuration**:
+Die Regeln liegen in der Datenbank (Row Level Security), nicht im Client —
+der Client kann sie nicht umgehen.
 
-- **Site URL** auf die Adresse der App setzen
-- Diese Adresse zusätzlich unter **Redirect URLs** eintragen —
-  sonst funktionieren Bestätigungs- und Passwort-Reset-Links nicht
+* Eine Checkliste sieht, wem sie gehört, und wer eine ausdrückliche
+  Freigabe hat. **Sonst niemand, Administratoren eingeschlossen.**
+* Geteilt wird über die E-Mail-Adresse, und nur an Personen mit Konto.
+  Es gibt keine Vorschlagsliste (sie würde fremde Adressen verraten) und
+  keine Einladung für Adressen ohne Konto (sie würde eine fremde Adresse
+  mit Inhalten verknüpfen, bevor ihr Inhaber zustimmen kann).
+* Die Rolle „Admin“ verwaltet Personen und Rollen, nicht deren Inhalte.
 
-Für echten Mailversand ab einigen hundert Nutzern einen eigenen
-SMTP-Anbieter hinterlegen (**Project Settings → Auth → SMTP**). Der
-eingebaute Supabase-Mailer ist stark limitiert und nur für Tests gedacht.
+## Migrationen
 
-### 3. Edge Functions
-
-Ordnername = Funktionsname, je ein `index.ts`:
-`create-user`, `set-user-password`, `delete-user`, `scrape-url`,
-`import-checklist`.
-
-Secret `ANTHROPIC_API_KEY` unter **Project Settings → Edge Functions →
-Secrets** setzen (für Import per Link/Screenshot/PDF).
-
-### 4. Frontend
-
-`SB_URL` und `SB_KEY` am Anfang des `<script>`-Blocks in `index.html`
-eintragen. Dann `index.html`, `manifest.json`, `sw.js` und `icon.svg`
-statisch ausliefern (GitHub Pages, Cloudflare Pages oder Vercel).
-
-## Version pflegen
-
-Bei jeder Änderung anpassen:
-
-- `APP_VERSION` und `APP_BUILD` in `index.html`
-- `VERSION` in `sw.js` — versioniert den Cache-Namen, sonst bekommen
-  installierte PWAs das Update nicht
-- `version` in `manifest.json`
-
-Die Angabe erscheint in der Sidebar, auf dem Login-Screen und unter
-Einstellungen → Über die App.
-
-## Mandanten-Modell
-
-Jede Registrierung erzeugt eine eigene Organisation (Workspace).
-Geteilt wird über Checklisten-Freigaben, auch über Organisationsgrenzen
-hinweg. Reisen sind innerhalb einer Organisation gemeinsam sichtbar.
-
-Sollen stattdessen alle neuen Nutzer in einer gemeinsamen Organisation
-landen (Familien-/Team-Betrieb), ist der Block in `handle_new_user()`
-in `002_functions.sql` entsprechend kommentiert.
-
-## Funktionen
-
-- Registrierung, E-Mail-Bestätigung, Passwort zurücksetzen
-- Checklisten mit Kategorien, Drag & Drop, Fortschritt, PDF-Export
-- Teilen per E-Mail; wer noch kein Konto hat, wird eingeladen und
-  erhält die Freigabe automatisch bei der Registrierung
-- Vorlagen (eigene und globale), Import per Link, Screenshot oder PDF
-- Reiseplanung mit Angeboten und gemeinsamen Bewertungen (abschaltbar)
-- Suche und seitenweises Nachladen
-- Admin-Bereich für Benutzerverwaltung
-- Dark Mode, installierbar als PWA
+Die Dateien in `sql/` sind idempotent und werden der Reihe nach angewendet.
+`005_privacy.sql` ist die Migration, die Administratoren den Blick in fremde
+Checklisten entzieht und die Einladungen abschafft.

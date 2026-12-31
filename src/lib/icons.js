@@ -1,0 +1,70 @@
+/* Symbole für Checklisten und Vorlagen, mit deutschen Suchwörtern.
+   Es ist bewusst eine feste Auswahl und kein freies Emoji-Feld: so
+   bleiben die Karten einheitlich, und niemand setzt versehentlich ein
+   Zeichen, das auf anderen Geräten als leeres Kästchen erscheint. */
+export const SYMBOLE = [
+  ["📂", "ordner"],
+  ["📋", "liste checkliste"],
+  ["✅", "check haken erledigt"],
+  ["📝", "notiz schreiben"],
+  ["🏕️", "camping zelt"],
+  ["🎒", "rucksack wandern"],
+  ["✈️", "flug flugzeug reise"],
+  ["🏨", "hotel unterkunft"],
+  ["🧳", "koffer gepäck reise"],
+  ["🚗", "auto fahrt"],
+  ["🚆", "zug bahn"],
+  ["🚌", "bus"],
+  ["⛴️", "schiff fähre"],
+  ["🏖️", "strand ferien"],
+  ["🏔️", "berg wandern"],
+  ["🗺️", "karte reise"],
+  ["🌍", "welt reise"],
+  ["📍", "standort ort"],
+  ["🛒", "einkauf einkaufen"],
+  ["🍽️", "essen restaurant"],
+  ["🍳", "kochen küche"],
+  ["🥘", "essen kochen"],
+  ["🧹", "putzen reinigung haushalt"],
+  ["🧺", "wäsche haushalt"],
+  ["🏠", "haus zuhause"],
+  ["🔑", "schlüssel"],
+  ["💼", "arbeit business"],
+  ["📅", "kalender termin datum"],
+  ["⏰", "zeit wecker"],
+  ["🎉", "party feier"],
+  ["🎁", "geschenk"],
+  ["🎄", "weihnachten"],
+  ["🎂", "geburtstag kuchen"],
+  ["👶", "baby kind"],
+  ["🐶", "hund tier"],
+  ["🐱", "katze tier"],
+  ["🌱", "pflanze garten"],
+  ["⚽", "sport fussball"],
+  ["🏋️", "fitness sport training"],
+  ["🚴", "fahrrad sport"],
+  ["📚", "bücher lernen schule"],
+  ["💻", "computer arbeit"],
+  ["🛠️", "werkzeug reparatur"],
+  ["🏥", "gesundheit arzt"],
+  ["💊", "medizin gesundheit"],
+  ["🧾", "rechnung dokument"],
+  ["💰", "geld finanzen"],
+  ["📦", "paket versand"],
+  ["🎓", "schule bildung"],
+  ["🎨", "kreativ kunst"],
+  ["🎵", "musik"],
+  ["📷", "foto kamera"],
+  ["🔧", "werkzeug technik"],
+  ["🌟", "stern favorit"],
+  ["❤️", "herz liebe favorit"],
+  ["⭐", "stern favorit"],
+  ["🔥", "feuer wichtig"],
+  ["💡", "idee licht"]
+];
+
+export function sucheSymbole(text) {
+  const f = String(text || "").toLowerCase().trim();
+  if (!f) return SYMBOLE;
+  return SYMBOLE.filter(([zeichen, woerter]) => woerter.includes(f) || zeichen === f);
+}

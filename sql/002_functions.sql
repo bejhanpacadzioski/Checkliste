@@ -1,3 +1,21 @@
+-- ACHTUNG, TEILWEISE ÜBERHOLT
+-- ---------------------------------------------------------------
+-- Diese Datei ist der Stand von damals und wird bewusst nicht
+-- nachträglich geändert: wer die Migrationen der Reihe nach anwendet,
+-- bekommt mit 005_privacy.sql den heute gültigen Zustand.
+--
+-- Überholt ist hier alles, was Administratoren Zugriff auf fremde
+-- CHECKLISTEN gibt (die Erwähnungen von is_admin() in
+-- can_read_checklist / can_edit_checklist beziehungsweise in den
+-- checklists-Richtlinien). Checklisten sind heute privat — auch vor
+-- Administratoren. Ebenfalls überholt: checklist_invites und
+-- claim_my_invites, beide sind entfernt.
+--
+-- Für Vorlagen, Reisen, Profile und Organisationen gilt der
+-- Administratorzugriff weiterhin: dort geht es um die Verwaltung,
+-- nicht um private Inhalte.
+-- ---------------------------------------------------------------
+
 -- ============================================================
 -- Checklists by Bejhan — 002 Funktionen, Trigger, RPCs
 --

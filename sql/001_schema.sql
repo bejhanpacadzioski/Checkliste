@@ -1,3 +1,8 @@
+-- Hinweis: die hier angelegte Tabelle checklist_invites wird von
+-- 005_privacy.sql wieder entfernt — Einladungen an Adressen ohne
+-- Konto gibt es nicht mehr. Die Datei bleibt als Stand von damals
+-- unverändert; der gültige Zustand ergibt sich aus der ganzen Kette.
+
 -- ============================================================
 -- Checklists by Bejhan — 001 Schema
 -- Idempotent: kann gefahrlos mehrfach ausgefuehrt werden.
