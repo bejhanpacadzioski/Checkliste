@@ -2,16 +2,16 @@
    Startseite, von der aus abgehakt wird. Beides war einmal kaputt —
    das Scrollen, weil die CSS-Regel auf einen Klassennamen zeigte, den
    es in der Vorlage nicht gibt. */
-import {chromium, devices} from "playwright";
+import {devices} from "playwright";
+import {starteBrowser} from "./browser.js";
 import {stubbe, standardDaten} from "./stub.js";
 
 const BASIS = process.env.BASIS_URL || "http://localhost:8899";
-const CHROME = process.env.CHROME_PATH || "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome";
 
 let fehler = 0;
 const pruefe = (ok, txt) => { console.log((ok ? "  PASS  " : "  FEHL  ") + txt); if (!ok) fehler++; };
 
-const browser = await chromium.launch({executablePath: CHROME});
+const browser = await starteBrowser();
 
 async function handy(daten) {
   const ctx = await browser.newContext({...devices["Pixel 7"]});
@@ -120,6 +120,48 @@ console.log("\n=== Startseite ===");
   pruefe(await page.isVisible(".kachel"), "die Listenübersicht ist da");
   pruefe(page.__jsFehler.length === 0, "keine JS-Fehler" + (page.__jsFehler[0] ? ": " + page.__jsFehler[0] : ""));
   await page.context().close();
+}
+
+// ─── Desktop-Breite auf einem Telefon ────────────────────────────────
+/* Nach der Rückkehr von der Google-Anmeldung zeichnet Android die Seite
+   zeitweise in Desktop-Breite. Die Gestalt darf davon nicht abhängen. */
+console.log("\n=== Telefon, dem der Browser Desktop-Breite gibt ===");
+{
+  const ctx = await browser.newContext({...devices["Pixel 7"], viewport: {width: 980, height: 1800}});
+  const page = await ctx.newPage();
+  page.__jsFehler = [];
+  page.on("pageerror", e => page.__jsFehler.push(e.message));
+  await stubbe(page);
+  await page.goto(BASIS + "/index.html");
+  await page.waitForTimeout(1400);
+
+  const r = await page.evaluate(() => ({
+    breite: innerWidth,
+    untenNav: getComputedStyle(document.querySelector("#bottomNav")).display,
+    seitenleiste: getComputedStyle(document.querySelector("#sidebar")).position
+  }));
+  pruefe(r.breite > 768, "die Seite wird " + r.breite + "px breit gezeichnet, also über der Umschaltgrenze");
+  pruefe(r.untenNav !== "none", "die untere Leiste ist trotzdem da");
+  pruefe(r.seitenleiste === "fixed", "und die Seitenleiste bleibt ausgeblendet");
+  pruefe(page.__jsFehler.length === 0, "keine JS-Fehler" + (page.__jsFehler[0] ? ": " + page.__jsFehler[0] : ""));
+  await ctx.close();
+}
+
+// ─── Ein echter Desktop bleibt ein Desktop ───────────────────────────
+console.log("\n=== Echter Desktop bleibt unberührt ===");
+{
+  const ctx = await browser.newContext({viewport: {width: 1280, height: 900}, hasTouch: false, isMobile: false});
+  const page = await ctx.newPage();
+  await stubbe(page);
+  await page.goto(BASIS + "/index.html");
+  await page.waitForTimeout(1400);
+  const r = await page.evaluate(() => ({
+    untenNav: getComputedStyle(document.querySelector("#bottomNav")).display,
+    seitenleiste: getComputedStyle(document.querySelector("#sidebar")).position
+  }));
+  pruefe(r.untenNav === "none", "keine untere Leiste");
+  pruefe(r.seitenleiste !== "fixed", "die Seitenleiste steht fest im Fenster");
+  await ctx.close();
 }
 
 await browser.close();

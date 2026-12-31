@@ -19,6 +19,11 @@ let timer = null;
    irgendwo sonst schliesst es — sonst bliebe es beim Weiterscrollen
    stehen. */
 const menuOffen = ref(null);
+
+const RECHT_NAMEN = {read: "Lesen", edit: "Bearbeiten", full: "Vollen Zugriff"};
+const rechtName = r => RECHT_NAMEN[r] || r;
+/* Eigene Listen tragen kein _recht — da ist man Besitzer. */
+const darfVerwalten = c => !c._recht || c._recht === "full";
 function menu(id, ev) {
   ev.stopPropagation();
   menuOffen.value = menuOffen.value === id ? null : id;
@@ -209,7 +214,7 @@ async function papierkorbLeeren() {
              :class="{'menu-auf': menuOffen === c.id}" @click="cl.oeffne(c.id)">
           <!-- Ein Menü statt vier Knöpfe: die Karte bleibt ruhig, und
                Löschen bekommt nicht mehr Gewicht als Duplizieren. -->
-          <div class="karten-menu" v-if="cl.tab === 'mine'" @click.stop>
+          <div class="karten-menu" @click.stop>
             <button class="menu-knopf" :class="{auf: menuOffen === c.id}"
                     :aria-label="'Aktionen für ' + c.title" :aria-expanded="menuOffen === c.id"
                     @click="ev => menu(c.id, ev)">
@@ -222,11 +227,11 @@ async function papierkorbLeeren() {
               <button role="menuitem" @click="menuZu(); alsVorlage(c)">
                 <NavIcon name="template" :size="14" />Als Vorlage speichern
               </button>
-              <button role="menuitem" @click="menuZu(); archivieren(c)">
+              <button v-if="darfVerwalten(c)" role="menuitem" @click="menuZu(); archivieren(c)">
                 <NavIcon name="archive" :size="14" />Archivieren
               </button>
-              <div class="menu-strich"></div>
-              <button role="menuitem" class="gefahr" @click="menuZu(); loeschen(c)">
+              <div v-if="darfVerwalten(c)" class="menu-strich"></div>
+              <button v-if="darfVerwalten(c)" role="menuitem" class="gefahr" @click="menuZu(); loeschen(c)">
                 <NavIcon name="trash" :size="14" />In den Papierkorb
               </button>
             </div>
@@ -237,7 +242,7 @@ async function papierkorbLeeren() {
             <div class="cl-desc">{{ c.description || 'Keine Beschreibung' }}</div>
             <div class="cl-meta">
               <span>{{ fortschritt(c.id).erledigt }}/{{ fortschritt(c.id).gesamt }} erledigt</span>
-              <span v-if="c._recht" class="badge">{{ c._recht === 'edit' ? 'Bearbeiten' : 'Lesen' }}</span>
+              <span v-if="c._recht" class="badge">{{ rechtName(c._recht) }}</span>
               <span v-if="c._besitzer" class="badge-owner"><NavIcon name="user" :size="10" />{{ c._besitzer }}</span>
               <span class="cl-date">{{ fmtD(c.created_at) }}</span>
             </div>

@@ -25,6 +25,11 @@ export const useChecklists = defineStore("checklists", {
     laedtListe: false,
 
     offen: null,            // geöffnete Checkliste (Detail)
+    /* Eigenes Recht auf der geöffneten Liste: owner | full | edit | read.
+       Ohne das zeigte die App jedem alles an — die Datenbank wies die
+       Schreibversuche still ab, und die Änderung war beim nächsten
+       Laden wieder weg. */
+    offenRecht: "owner",
     kategorien: [],
     eintraegeNachKat: {},
     ohneKategorie: [],
@@ -40,7 +45,12 @@ export const useChecklists = defineStore("checklists", {
     detailGesamt: s => s.ohneKategorie.length +
       Object.values(s.eintraegeNachKat).reduce((n, a) => n + a.length, 0),
     detailErledigt: s => s.ohneKategorie.filter(i => i.is_checked).length +
-      Object.values(s.eintraegeNachKat).reduce((n, a) => n + a.filter(i => i.is_checked).length, 0)
+      Object.values(s.eintraegeNachKat).reduce((n, a) => n + a.filter(i => i.is_checked).length, 0),
+
+    /* Bearbeiten: Einträge und Kategorien ändern.
+       Verwalten: zusätzlich teilen, archivieren, löschen. */
+    darfBearbeiten: s => ["owner", "full", "edit"].includes(s.offenRecht),
+    darfVerwalten:  s => ["owner", "full"].includes(s.offenRecht)
   },
   actions: {
     setzeTab(t) { this.tab = t; this.limit = SEITENGROESSE; return this.ladeListe(); },
@@ -172,12 +182,20 @@ export const useChecklists = defineStore("checklists", {
     async oeffne(id) {
       this.laedtDetail = true;
       try {
-        const [clR, katR, ohneR] = await Promise.all([
+        const auth = useAuth();
+        const [clR, katR, ohneR, freigabeR] = await Promise.all([
           supabase.from("checklists").select("*").eq("id", id).single(),
           supabase.from("checklist_categories").select("*").eq("checklist_id", id).order("sort_order"),
-          supabase.from("checklist_items").select("*").eq("checklist_id", id).is("category_id", null).order("sort_order")
+          supabase.from("checklist_items").select("*").eq("checklist_id", id).is("category_id", null).order("sort_order"),
+          supabase.from("checklist_shares").select("permission")
+            .eq("checklist_id", id).eq("shared_with", auth.user.id).maybeSingle()
         ]);
         this.offen = clR.data || null;
+        /* Im Zweifel das schwächste Recht: lieber einen Knopf zu wenig
+           zeigen als einen, der nichts bewirkt. */
+        this.offenRecht = this.offen && this.offen.owner_id === auth.user.id
+          ? "owner"
+          : (freigabeR.data?.permission || "read");
         this.kategorien = katR.data || [];
         this.ohneKategorie = ohneR.data || [];
         const katIds = this.kategorien.map(k => k.id);
@@ -542,9 +560,15 @@ export const useChecklists = defineStore("checklists", {
        (versehentlich weg) und Archiv (bewusst abgelegt). */
     async inDenPapierkorb(id) {
       const auth = useAuth();
+      /* Kein owner_id-Filter mehr: wer volle Rechte auf einer geteilten
+         Liste hat, darf sie auch löschen. Wer nicht, scheitert am
+         Trigger in der Datenbank — und der ist die verlässliche
+         Instanz, nicht diese Zeile. Gelöschtes landet im Papierkorb
+         der Besitzerin oder des Besitzers; „Rückgängig“ funktioniert
+         für beide. */
       const r = await supabase.from("checklists").update({
         deleted_at: new Date().toISOString(), deleted_by: auth.user.id
-      }).eq("id", id).eq("owner_id", auth.user.id).select("id");
+      }).eq("id", id).select("id");
       if (r.error || !r.data?.length) return false;
       if (this.offen?.id === id) this.schliesse();
       await this.ladeListe();

@@ -1,13 +1,12 @@
-import {chromium} from "playwright";
+import {starteBrowser} from "./browser.js";
 import {stubbe} from "./stub.js";
 
 const BASIS = process.env.BASIS_URL || "http://localhost:8899";
-const CHROME = "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome";
 
 let fehler = 0;
 const pruefe = (ok, txt) => { console.log((ok ? "  PASS  " : "  FEHL  ") + txt); if (!ok) fehler++; };
 
-const browser = await chromium.launch({executablePath: CHROME});
+const browser = await starteBrowser();
 
 for (const [geraet, viewport] of [["Desktop", {width: 1280, height: 900}], ["Mobil", {width: 390, height: 844}]]) {
   console.log("\n=== " + geraet + " ===");

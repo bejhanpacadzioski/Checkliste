@@ -25,7 +25,12 @@ export function standardDaten() {
       {id: "c1", title: "Päckliste Südtirol", description: "Zwei Wochen Wandern", owner_id: "u1",
        organization_id: "o1", archived: false, deleted_at: null, created_at: "2026-12-01T10:00:00Z"},
       {id: "c2", title: "Wocheneinkauf", description: "", owner_id: "u1",
-       organization_id: "o1", archived: false, deleted_at: null, created_at: "2026-12-10T10:00:00Z"}
+       organization_id: "o1", archived: false, deleted_at: null, created_at: "2026-12-10T10:00:00Z"},
+      // Von Andrea geteilt: einmal nur zum Lesen, einmal mit vollem Zugriff
+      {id: "c3", title: "Andreas Vorrat", description: "Nur zum Ansehen", owner_id: "u2",
+       organization_id: "o1", archived: false, deleted_at: null, created_at: "2026-12-11T10:00:00Z"},
+      {id: "c4", title: "Gemeinsame Planung", description: "", owner_id: "u2",
+       organization_id: "o1", archived: false, deleted_at: null, created_at: "2026-12-12T10:00:00Z"}
     ],
     checklist_categories: [
       {id: "k1", checklist_id: "c1", title: "Kleidung", sort_order: 10},
@@ -35,9 +40,16 @@ export function standardDaten() {
       {id: "i1", category_id: "k1", checklist_id: null, title: "Wanderschuhe", is_checked: true, sort_order: 10},
       {id: "i2", category_id: "k1", checklist_id: null, title: "Regenjacke", is_checked: false, sort_order: 20},
       {id: "i3", category_id: "k2", checklist_id: null, title: "Ladekabel", is_checked: false, sort_order: 10},
-      {id: "i4", category_id: null, checklist_id: "c1", title: "Reisepass", is_checked: false, sort_order: 5}
+      {id: "i4", category_id: null, checklist_id: "c1", title: "Reisepass", is_checked: false, sort_order: 5},
+      {id: "i5", category_id: null, checklist_id: "c3", title: "Mehl", is_checked: false, sort_order: 10},
+      {id: "i6", category_id: null, checklist_id: "c4", title: "Termin suchen", is_checked: false, sort_order: 10}
     ],
-    checklist_shares: [],
+    /* Eine Liste, die uns jemand nur zum Lesen gegeben hat, und eine
+       mit vollem Zugriff — damit die Rechte pruefbar werden. */
+    checklist_shares: [
+      {id: "s1", checklist_id: "c3", shared_with: "u1", created_by: "u2", permission: "read"},
+      {id: "s2", checklist_id: "c4", shared_with: "u1", created_by: "u2", permission: "full"}
+    ],
     templates: [
       {id: "t1", title: "Camping", description: "Grundausstattung", icon: "⛺",
        is_global: true, owner_id: null, deleted_at: null},

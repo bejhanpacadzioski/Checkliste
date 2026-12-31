@@ -123,17 +123,19 @@ async function pdfExport() {
              Schliessen-Kreuz. Das liest sich als „etwas hinzufügen“ — der
              erste Blick darauf war eine Rückfrage, was der Knopf tut. Der
              leere Zustand zeigt jetzt einen Smiley-Umriss und keinen Rahmen. -->
-        <button class="sym-btn" :class="{leer: !cl.offen.icon}"
+        <button v-if="cl.darfBearbeiten" class="sym-btn" :class="{leer: !cl.offen.icon}"
                 :title="cl.offen.icon ? 'Symbol ändern' : 'Symbol wählen'"
                 :aria-label="cl.offen.icon ? 'Symbol ändern' : 'Symbol wählen'"
                 @click="symbolOffen = true">
           <template v-if="cl.offen.icon">{{ cl.offen.icon }}</template>
           <NavIcon v-else name="smiley" :size="20" />
         </button>
-        <InlineEdit class="detail-title" :model-value="cl.offen.title"
+        <InlineEdit v-if="cl.darfBearbeiten" class="detail-title" :model-value="cl.offen.title"
                     @speichern="t => cl.benenneCheckliste(t)" />
+        <span v-else class="detail-title">{{ cl.offen.title }}</span>
         <div class="detail-actions">
-          <button class="btn btn-ghost btn-sm" title="Teilen" @click="sharing.oeffne(cl.offen.id)">
+          <button v-if="cl.darfVerwalten" class="btn btn-ghost btn-sm" title="Teilen"
+                  @click="sharing.oeffne(cl.offen.id)">
             <NavIcon name="share" :size="14" /><span class="btn-label">Teilen</span>
           </button>
           <button class="btn btn-ghost btn-sm" title="Als PDF exportieren" @click="pdfExport">
@@ -147,18 +149,23 @@ async function pdfExport() {
         <span>{{ cl.detailErledigt }} von {{ cl.detailGesamt }} erledigt</span>
       </div>
 
+      <p v-if="!cl.darfBearbeiten" class="nur-lesen">
+        <NavIcon name="user" :size="14" />
+        Du darfst diese Checkliste ansehen, aber nicht ändern.
+      </p>
+
       <div id="detailBody">
         <div v-if="cl.laedtDetail" style="display:flex;justify-content:center;padding:48px"><div class="spinner"></div></div>
 
         <template v-else>
           <section v-for="(b, bi) in bloecke()" :key="b.id || 'ohne'" class="cat-block">
             <div v-if="b.zeigTitel" class="cat-header">
-              <button v-if="b.kat" class="griff" aria-label="Kategorie verschieben"
+              <button v-if="b.kat && cl.darfBearbeiten" class="griff" aria-label="Kategorie verschieben"
                       @pointerdown="ev => ziehenKategorie(ev, bi)">⠿</button>
-              <InlineEdit v-if="b.kat" class="cat-title" :model-value="b.titel"
+              <InlineEdit v-if="b.kat && cl.darfBearbeiten" class="cat-title" :model-value="b.titel"
                           @speichern="t => cl.benenneKategorie(b.kat, t)" />
               <span v-else class="cat-title">{{ b.titel }}</span>
-              <button v-if="b.kat" class="cat-del-btn" aria-label="Kategorie löschen" @click="kategorieLoeschen(b.kat)">
+              <button v-if="b.kat && cl.darfBearbeiten" class="cat-del-btn" aria-label="Kategorie löschen" @click="kategorieLoeschen(b.kat)">
                 <NavIcon name="trash" :size="14" />
               </button>
             </div>
@@ -166,25 +173,28 @@ async function pdfExport() {
             <div :data-liste="b.id || 'ohne'">
             <div v-for="(it, ii) in b.eintraege" :key="it.id" class="item-row"
                  :class="{zieht: zieht && zieht.katId === (b.id || 'ohne') && zieht.index === ii}">
-              <button class="griff" aria-label="Eintrag verschieben"
+              <button v-if="cl.darfBearbeiten" class="griff" aria-label="Eintrag verschieben"
                       @pointerdown="ev => ziehenEintrag(ev, b.kat ? b.kat.id : null, ii, b.id || 'ohne')">⠿</button>
-              <input type="checkbox" :checked="it.is_checked" @change="cl.schalteEintrag(it)">
-              <InlineEdit class="item-label" :class="{done: it.is_checked}" :model-value="it.title"
-                          @speichern="t => cl.benenneEintrag(it, t)" />
-              <button class="item-del" aria-label="Eintrag löschen" @click="cl.loescheEintrag(it, b.kat ? b.kat.id : null)">
+              <input type="checkbox" :checked="it.is_checked" :disabled="!cl.darfBearbeiten"
+                     @change="cl.schalteEintrag(it)">
+              <InlineEdit v-if="cl.darfBearbeiten" class="item-label" :class="{done: it.is_checked}"
+                          :model-value="it.title" @speichern="t => cl.benenneEintrag(it, t)" />
+              <span v-else class="item-label" :class="{done: it.is_checked}">{{ it.title }}</span>
+              <button v-if="cl.darfBearbeiten" class="item-del" aria-label="Eintrag löschen" @click="cl.loescheEintrag(it, b.kat ? b.kat.id : null)">
                 <NavIcon name="trash" :size="13" />
               </button>
             </div>
             </div>
 
-            <form class="item-add" @submit.prevent="eintragHinzu(b.id)">
+            <form v-if="cl.darfBearbeiten" class="item-add" @submit.prevent="eintragHinzu(b.id)">
               <input v-model="neuerEintrag[b.id]" type="text"
                      :placeholder="b.kat || !b.zeigTitel ? 'Eintrag hinzufügen…' : 'Eintrag ohne Kategorie…'">
               <button type="submit" class="btn btn-ghost btn-sm"><NavIcon name="plus" :size="13" /></button>
             </form>
           </section>
 
-          <button class="btn btn-ghost btn-sm" style="margin-top:14px" @click="kategorieHinzu">
+          <button v-if="cl.darfBearbeiten" class="btn btn-ghost btn-sm" style="margin-top:14px"
+                  @click="kategorieHinzu">
             <NavIcon name="plus" :size="13" />Kategorie hinzufügen
           </button>
         </template>
@@ -227,6 +237,9 @@ async function pdfExport() {
 .item-del{background:none;border:none;color:var(--muted);cursor:pointer;opacity:0;transition:opacity .15s;padding:4px}
 .item-row:hover .item-del{opacity:1}
 .item-add{display:flex;gap:6px;margin-top:10px}
+.nur-lesen{display:flex;align-items:center;gap:8px;margin:0;padding:10px 20px;font-size:13px;
+  color:var(--muted);background:var(--bg);border-bottom:1px solid var(--border)}
+.item-row input[type=checkbox]:disabled{cursor:default;opacity:.55}
 .sym-btn{background:none;border:1px solid var(--border);border-radius:10px;width:34px;height:34px;
   font-size:18px;line-height:1;cursor:pointer;color:var(--muted);flex-shrink:0;
   display:flex;align-items:center;justify-content:center;padding:0}

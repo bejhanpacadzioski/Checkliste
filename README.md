@@ -73,6 +73,29 @@ der Client kann sie nicht umgehen.
   mit Inhalten verknüpfen, bevor ihr Inhaber zustimmen kann).
 * Die Rolle „Admin“ verwaltet Personen und Rollen, nicht deren Inhalte.
 
+## Rollen beim Teilen
+
+| Rolle | ansehen | Einträge ändern | archivieren, löschen, weitergeben |
+|---|---|---|---|
+| `read` | ✓ | | |
+| `edit` | ✓ | ✓ | |
+| `full` | ✓ | ✓ | ✓ |
+
+Durchgesetzt wird das in der Datenbank (`sql/008_rollen.sql`):
+`can_edit_checklist` erlaubt `edit` und `full`, das neue
+`can_manage_checklist` nur `full` und die Besitzerin oder den Besitzer.
+An letzterem hängen die Regel auf `checklist_shares`, das endgültige
+Löschen und der Trigger aus 007.
+
+Die Oberfläche blendet aus, was man nicht darf. Das ist Höflichkeit,
+keine Sicherheit: vorher zeigte die App jedem alle Werkzeuge, die
+Datenbank verwarf die Schreibversuche stillschweigend, und beim nächsten
+Laden war die Änderung weg.
+
+Die Besitzerin oder der Besitzer lässt sich nie übertragen, auch nicht
+mit `full`. Was jemand mit vollem Zugriff löscht, landet im Papierkorb
+der Besitzerin oder des Besitzers; „Rückgängig“ funktioniert für beide.
+
 ## Archiv und Papierkorb
 
 Zwei verschiedene Dinge, die sich dieselben zwei Spalten teilen:
