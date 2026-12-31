@@ -21,6 +21,7 @@ export const useChecklists = defineStore("checklists", {
     gesamt: 0,
     liste: [],
     fortschritt: {},        // id -> {erledigt, gesamt}
+    naechste: [],           // offene Einträge quer über alle Listen
     laedtListe: false,
 
     offen: null,            // geöffnete Checkliste (Detail)
@@ -101,25 +102,68 @@ export const useChecklists = defineStore("checklists", {
       this.gesamt = this.liste.length;
     },
 
-    /* Fortschritt für die Kacheln: in zwei Abfragen statt einer pro Liste. */
+    /* Fortschritt für die Kacheln: in zwei Abfragen statt einer pro Liste.
+
+       Dieselben zwei Abfragen liefern auch die offenen Einträge für die
+       Startseite. Sie werden hier gleich mitgenommen, statt sie später
+       noch einmal zu holen — die Zeilen sind ohnehin schon da. */
     async _ladeFortschritt(ids) {
       this.fortschritt = {};
+      this.naechste = [];
       if (!ids.length) return;
       ids.forEach(id => { this.fortschritt[id] = {erledigt: 0, gesamt: 0}; });
-      const {data: cats} = await supabase.from("checklist_categories").select("id,checklist_id").in("checklist_id", ids);
+      const {data: cats} = await supabase.from("checklist_categories")
+        .select("id,checklist_id,sort_order").in("checklist_id", ids);
       const katZuCl = Object.fromEntries((cats || []).map(c => [c.id, c.checklist_id]));
+      const katRang = Object.fromEntries((cats || []).map(c => [c.id, c.sort_order || 0]));
       const katIds = Object.keys(katZuCl);
       const [inKat, ohneKat] = await Promise.all([
-        katIds.length ? supabase.from("checklist_items").select("category_id,is_checked").in("category_id", katIds) : {data: []},
-        supabase.from("checklist_items").select("checklist_id,is_checked").in("checklist_id", ids).is("category_id", null)
+        katIds.length
+          ? supabase.from("checklist_items").select("id,title,is_checked,category_id,sort_order").in("category_id", katIds)
+          : {data: []},
+        supabase.from("checklist_items").select("id,title,is_checked,checklist_id,sort_order")
+          .in("checklist_id", ids).is("category_id", null)
       ]);
-      const zaehle = (clId, checked) => {
+
+      const offen = [];
+      const nimm = (clId, it, rang) => {
         const f = this.fortschritt[clId];
         if (!f) return;
-        f.gesamt++; if (checked) f.erledigt++;
+        f.gesamt++;
+        if (it.is_checked) f.erledigt++;
+        else offen.push({...it, _cl: clId, _rang: rang});
       };
-      (inKat.data || []).forEach(it => zaehle(katZuCl[it.category_id], it.is_checked));
-      (ohneKat.data || []).forEach(it => zaehle(it.checklist_id, it.is_checked));
+      (inKat.data || []).forEach(it => nimm(katZuCl[it.category_id], it, katRang[it.category_id]));
+      /* Einträge ohne Kategorie stehen in der Liste zuoberst, also auch hier. */
+      (ohneKat.data || []).forEach(it => nimm(it.checklist_id, it, -1));
+
+      /* Reihenfolge wie in der Liste selbst: erst nach Kategorie, dann
+         nach Position innerhalb der Kategorie. */
+      offen.sort((a, b) => (a._rang - b._rang) || ((a.sort_order || 0) - (b.sort_order || 0)));
+      this.naechste = offen;
+    },
+
+    /* Einen Eintrag von der Startseite aus abhaken. Die Zählerstände
+       werden mitgeführt, damit Ring und Zahlen sofort stimmen, ohne
+       dass alles neu geladen werden muss. */
+    async hakeAbVonStart(eintrag) {
+      const auth = useAuth();
+      const r = await supabase.from("checklist_items").update({
+        is_checked: true, checked_at: new Date().toISOString(), checked_by: auth.user.id
+      }).eq("id", eintrag.id);
+      if (r.error) return false;
+
+      const f = this.fortschritt[eintrag._cl];
+      if (f) f.erledigt++;
+      this.naechste = this.naechste.filter(e => e.id !== eintrag.id);
+      /* Ist dieselbe Liste gerade offen, dort ebenfalls nachziehen. */
+      if (this.offen && this.offen.id === eintrag._cl) {
+        for (const l of [this.ohneKategorie, ...Object.values(this.eintraegeNachKat)]) {
+          const t = (l || []).find(i => i.id === eintrag.id);
+          if (t) { t.is_checked = true; break; }
+        }
+      }
+      return true;
     },
 
     // ---------- Detail ----------

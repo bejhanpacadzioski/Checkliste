@@ -1,5 +1,5 @@
 <script setup>
-import {ref, watch} from "vue";
+import {ref, watch, onMounted, onUnmounted} from "vue";
 import {useChecklists} from "../stores/checklists.js";
 import {useUi} from "../stores/ui.js";
 import {fmtD, pct} from "../lib/format.js";
@@ -13,6 +13,25 @@ const sucheRoh = ref(cl.suche);
 const archivOffen = ref(false);
 const importOffen = ref(false);
 let timer = null;
+
+/* Welches Karten-Menü offen ist. Nur eines zur Zeit, und ein Klick
+   irgendwo sonst schliesst es — sonst bliebe es beim Weiterscrollen
+   stehen. */
+const menuOffen = ref(null);
+function menu(id, ev) {
+  ev.stopPropagation();
+  menuOffen.value = menuOffen.value === id ? null : id;
+}
+function menuZu() { menuOffen.value = null; }
+function aufTaste(e) { if (e.key === "Escape") menuZu(); }
+onMounted(() => {
+  document.addEventListener("click", menuZu);
+  document.addEventListener("keydown", aufTaste);
+});
+onUnmounted(() => {
+  document.removeEventListener("click", menuZu);
+  document.removeEventListener("keydown", aufTaste);
+});
 
 /* Erst nach einer kurzen Pause suchen: sonst eine Abfrage je Tastendruck. */
 watch(sucheRoh, v => {
@@ -96,8 +115,8 @@ async function loeschen(c) {
 
 <template>
   <div>
-    <div class="page-header">
-      <div>
+    <div class="kopf">
+      <div class="kopf-text">
         <h1 class="page-title">Checklisten</h1>
         <p class="page-sub">
           <template v-if="cl.tab === 'shared'">{{ cl.gesamt ? cl.gesamt + ' geteilt mit mir' : '' }}</template>
@@ -105,10 +124,14 @@ async function loeschen(c) {
           <template v-else-if="cl.gesamt">{{ cl.gesamt }} Checklist{{ cl.gesamt !== 1 ? 'en' : 'e' }}</template>
         </p>
       </div>
-      <button class="btn btn-ghost btn-sm" @click="importOffen = true">
-        <NavIcon name="download" :size="14" />Importieren
-      </button>
-      <button class="btn btn-primary btn-sm" @click="neu"><NavIcon name="plus" :size="14" />Neu</button>
+      <div class="kopf-tasten">
+        <button class="btn btn-ghost btn-sm" @click="importOffen = true">
+          <NavIcon name="download" :size="14" /><span>Importieren</span>
+        </button>
+        <button class="btn btn-primary btn-sm" @click="neu">
+          <NavIcon name="plus" :size="14" /><span>Neu</span>
+        </button>
+      </div>
     </div>
 
     <div class="cl-tabs">
@@ -116,8 +139,10 @@ async function loeschen(c) {
       <button class="cl-tab" :class="{active: cl.tab === 'shared'}" @click="cl.setzeTab('shared')">Geteilt mit mir</button>
     </div>
 
-    <div id="clSearchRow" v-if="cl.tab === 'mine'">
+    <div class="suchzeile" v-if="cl.tab === 'mine'">
+      <NavIcon name="search" :size="16" />
       <input v-model="sucheRoh" type="search" placeholder="Checkliste suchen…" aria-label="Checkliste suchen">
+      <button v-if="sucheRoh" class="such-weg" aria-label="Suche leeren" @click="sucheRoh = ''">×</button>
     </div>
 
     <div v-if="cl.laedtListe" style="display:flex;justify-content:center;padding:48px"><div class="spinner"></div></div>
@@ -144,7 +169,32 @@ async function loeschen(c) {
       </div>
 
       <div v-else class="cl-grid">
-        <div v-for="c in cl.liste" :key="c.id" class="cl-card" @click="cl.oeffne(c.id)">
+        <div v-for="c in cl.liste" :key="c.id" class="cl-card"
+             :class="{'menu-auf': menuOffen === c.id}" @click="cl.oeffne(c.id)">
+          <!-- Ein Menü statt vier Knöpfe: die Karte bleibt ruhig, und
+               Löschen bekommt nicht mehr Gewicht als Duplizieren. -->
+          <div class="karten-menu" v-if="cl.tab === 'mine'" @click.stop>
+            <button class="menu-knopf" :class="{auf: menuOffen === c.id}"
+                    :aria-label="'Aktionen für ' + c.title" :aria-expanded="menuOffen === c.id"
+                    @click="ev => menu(c.id, ev)">
+              <NavIcon name="more" :size="18" />
+            </button>
+            <div v-if="menuOffen === c.id" class="menu-liste" role="menu">
+              <button role="menuitem" @click="menuZu(); duplizieren(c)">
+                <NavIcon name="copy" :size="14" />Duplizieren
+              </button>
+              <button role="menuitem" @click="menuZu(); alsVorlage(c)">
+                <NavIcon name="template" :size="14" />Als Vorlage speichern
+              </button>
+              <button role="menuitem" @click="menuZu(); archivieren(c)">
+                <NavIcon name="archive" :size="14" />Archivieren
+              </button>
+              <div class="menu-strich"></div>
+              <button role="menuitem" class="gefahr" @click="menuZu(); loeschen(c)">
+                <NavIcon name="trash" :size="14" />Löschen
+              </button>
+            </div>
+          </div>
           <div class="cl-ring"><ProgressRing :pct="fortschritt(c.id).prozent" /></div>
           <div class="cl-body">
             <div class="cl-title"><span v-if="c.icon" class="cl-sym">{{ c.icon }}</span>{{ c.title }}</div>
@@ -155,12 +205,7 @@ async function loeschen(c) {
               <span v-if="c._besitzer" class="badge-owner"><NavIcon name="user" :size="10" />{{ c._besitzer }}</span>
               <span class="cl-date">{{ fmtD(c.created_at) }}</span>
             </div>
-            <div class="cl-actions" v-if="cl.tab === 'mine'" @click.stop>
-              <button @click="duplizieren(c)">Duplizieren</button>
-              <button @click="alsVorlage(c)">Als Vorlage</button>
-              <button @click="archivieren(c)">Archivieren</button>
-              <button @click="loeschen(c)">Löschen</button>
-            </div>
+
           </div>
         </div>
       </div>
@@ -226,4 +271,66 @@ async function loeschen(c) {
 @media(max-width:640px){.imp-overlay{padding:0}.imp-fenster{max-width:none;min-height:100%;border-radius:0}}
 .cl-sym{margin-right:7px}
 .archiv{margin-top:28px;padding-top:18px;border-top:1px solid var(--border)}
+
+/* ---- Kopfzeile ---------------------------------------------------
+   Titel und Zähler bleiben beieinander; die Knöpfe stehen rechts und
+   rutschen am Handy in eine eigene Reihe, damit der Titel nicht
+   zwischen ihnen zerquetscht wird. */
+.kopf{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.kopf-text{min-width:0}
+.kopf-tasten{display:flex;gap:8px;flex-shrink:0}
+
+/* ---- Suchfeld ----------------------------------------------------
+   Vorher stand hier ein unformatiertes <input type="search">: grauer
+   Kasten mit abgeschrägtem Rand, Systemschrift, ohne Innenabstand. */
+.suchzeile{display:flex;align-items:center;gap:9px;margin:14px 0 0;padding:0 13px;
+  background:var(--surface);border:1px solid var(--border);border-radius:11px;
+  transition:border-color .15s,box-shadow .15s}
+.suchzeile:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,.13)}
+.suchzeile > svg{color:var(--muted);flex-shrink:0}
+.suchzeile input{flex:1;min-width:0;border:none;outline:none;background:none;font:inherit;font-size:14.5px;
+  color:var(--text);padding:11px 0}
+.suchzeile input::placeholder{color:var(--muted)}
+/* Das eingebaute Kreuz von type="search" sieht in jedem Browser anders
+   aus; hier steht ein eigenes, das zum Rest passt. */
+.suchzeile input::-webkit-search-cancel-button{display:none}
+.such-weg{background:none;border:none;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;
+  padding:4px 2px;border-radius:6px;flex-shrink:0}
+.such-weg:hover{color:var(--text)}
+
+/* ---- Karten-Menü -------------------------------------------------
+   Statt vier Knöpfen auf jeder Karte. Löschen steht hinter einem
+   Trennstrich und ist das einzige rote Element. */
+.cl-card{position:relative}
+/* Nachfolgende Karten werden später gezeichnet und lägen sonst über
+   dem geöffneten Menü. Die Karte mit offenem Menü kommt nach vorn. */
+.cl-card.menu-auf{z-index:20}
+.karten-menu{position:absolute;top:10px;right:10px;z-index:2}
+.menu-knopf{display:flex;align-items:center;justify-content:center;width:32px;height:32px;
+  border:1px solid transparent;border-radius:9px;background:none;color:var(--muted);cursor:pointer;
+  transition:background .15s,color .15s,border-color .15s}
+.menu-knopf:hover,.menu-knopf.auf{background:var(--bg);color:var(--text);border-color:var(--border)}
+.menu-liste{position:absolute;top:36px;right:0;min-width:208px;background:var(--surface);
+  border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-lg);padding:5px;
+  display:flex;flex-direction:column;gap:1px}
+.menu-liste button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border:none;
+  background:none;border-radius:8px;font:inherit;font-size:13.5px;color:var(--text);text-align:left;
+  cursor:pointer;transition:background .12s}
+.menu-liste button:hover{background:var(--bg)}
+.menu-liste button svg{color:var(--muted);flex-shrink:0}
+.menu-liste .gefahr{color:var(--danger)}
+.menu-liste .gefahr svg{color:var(--danger)}
+.menu-liste .gefahr:hover{background:rgba(239,68,68,.08)}
+.menu-strich{height:1px;background:var(--border);margin:4px 6px}
+
+/* Der Titel darf nicht unter den Menüknopf laufen. */
+.cl-card .cl-title{padding-right:34px}
+
+@media(max-width:768px){
+  .kopf{flex-direction:column;gap:12px}
+  .kopf-tasten{width:100%}
+  .kopf-tasten .btn{flex:1;justify-content:center}
+  .suchzeile{margin:12px 0 0}
+  .menu-liste{right:0;min-width:210px}
+}
 </style>

@@ -164,7 +164,9 @@ watch(() => auth.angemeldet, async an => {
 
     <div id="main">
       <header id="topbar">
-        <button @click="sidebarOffen = true"><NavIcon name="menu" :size="22" /></button>
+        <button class="icon-btn burger" aria-label="Menü öffnen" @click="sidebarOffen = true">
+          <NavIcon name="menu" :size="20" />
+        </button>
         <span class="logo-text">Checklists</span>
         <div class="topbar-actions">
           <button class="icon-btn" title="Dark Mode" @click="auth.schalteDark()">

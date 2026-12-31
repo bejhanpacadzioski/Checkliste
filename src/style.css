@@ -11,6 +11,11 @@ html.dark{--bg:#0b1220;--surface:#151e30;--border:#26324a;--text:#f1f5f9;--muted
 :root{color-scheme:light}
 html.dark{color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+/* Bedienelemente erben die Schrift des Dokuments nicht von selbst —
+   der Browser setzt sie auf seine eigene (meist Arial). Ohne diese
+   Zeile muss jede einzelne Regel font:inherit wiederholen, und wo das
+   vergessen geht, steht plötzlich Arial zwischen Inter. */
+button,input,select,textarea{font-family:inherit}
 *{scrollbar-width:thin;scrollbar-color:var(--border) transparent}
 *::-webkit-scrollbar{width:8px;height:8px}
 *::-webkit-scrollbar-track{background:transparent}
@@ -42,9 +47,16 @@ nav.snav{flex:1;display:flex;flex-direction:column;gap:4px}
 #topbar .logo-text{font-weight:700;font-size:16px;flex:1}
 #menuBtn{background:none;border:none;cursor:pointer;color:var(--text);padding:4px;display:flex;flex-shrink:0}
 .topbar-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+/* Der Menüknopf ist links das Gegenstück zu den Symbolknöpfen rechts
+   und muss gleich aussehen. Ohne Klasse war es ein roher Browserknopf
+   mit grauem Grund und abgeschrägtem Rand. */
+.burger{padding:8px}
 .icon-btn{background:none;border:1px solid var(--border);border-radius:9px;padding:7px;cursor:pointer;color:var(--muted);display:flex;align-items:center;transition:background .15s,color .15s,border-color .15s}
 .icon-btn:hover{background:var(--bg);color:var(--text);border-color:var(--muted)}
-.page-header{padding:24px 26px 0;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+/* Den seitlichen Abstand der Seite besitzt #content. Früher legte
+   .page-header noch einmal 26px drauf — dadurch stand jede
+   Überschrift 26px weiter rechts als die Karten darunter. */
+.page-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .page-title{font-size:23px;font-weight:800;letter-spacing:-.5px}
 .page-sub{font-size:14px;color:var(--muted);margin-top:3px}
 #content{padding:22px 26px 34px;flex:1}
@@ -116,6 +128,9 @@ html.dark .checkrow:hover{background:rgba(129,140,248,.07)}
 .drag-handle:hover,.cat-drag-handle:hover{color:var(--accent)}
 .dragging{opacity:.35}
 .nav-group-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);padding:4px 12px 2px;opacity:.6}
+/* Die aktive Markierung ist ein 2px-Rand, der mit margin-bottom:-1px
+   auf der Linie des Behälters liegt. Ohne diese Linie schwebte er. */
+.cl-tabs{display:flex;gap:4px;margin:16px 0 0;border-bottom:1px solid var(--border)}
 .cl-tab{background:none;border:none;border-bottom:2px solid transparent;padding:8px 14px;font-size:14px;font-weight:500;color:var(--muted);cursor:pointer;font-family:inherit;transition:color .15s,border-color .15s;margin-bottom:-1px}
 .cl-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
 .cl-tab:hover:not(.active){color:var(--text)}
@@ -263,7 +278,6 @@ html.dark .checkrow:hover{background:rgba(129,140,248,.07)}
   #sidebarBackdrop.show{display:block}
   #topbar{display:flex}
   #main{padding-bottom:140px}
-  .page-header{padding:16px 16px 0}
   #content{padding:14px}
   #bottomNav{display:flex;flex-direction:column;position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--border);padding:4px 8px calc(8px + env(safe-area-inset-bottom));z-index:40}
   #bnavMain{display:flex;width:100%}
