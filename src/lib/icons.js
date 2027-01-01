@@ -23,7 +23,7 @@ const ALLGEMEIN = [
   ["💡", "idee licht einfall lampe", "idea light bulb inspiration"],
   ["🌟", "stern favorit besonders", "star favourite favorite special"],
   ["⭐", "stern bewertung", "star rating"],
-  ["🔥", "feuer wichtig dringend", "fire urgent hot important"],
+  ["🔥", "feuer wichtig dringend heizung waerme brand", "fire urgent hot important heating warmth"],
   ["⚡", "schnell energie strom blitz", "fast energy power lightning quick"],
   ["❤️", "herz liebe lieblings", "heart love favourite favorite"],
   ["🎯", "ziel vorhaben treffer", "goal target aim objective"],
@@ -33,8 +33,26 @@ const ALLGEMEIN = [
 ];
 
 const REISE = [
+["🚕", "taxi transfer fahrt", "taxi transfer ride"],
+  ["🛻", "anhaenger transport gepaeck", "trailer transport cargo"],
+  ["🚁", "helikopter rundflug", "helicopter flight"],
+  ["🏟️", "stadion veranstaltung event", "stadium event venue"],
+  ["🎡", "freizeitpark attraktion ausflug", "amusement park attraction outing"],
+  ["🏛️", "museum kultur sehenswuerdigkeit", "museum culture sight"],
+  ["🕌", "moschee tempel religion", "mosque temple religion"],
+  ["🌋", "vulkan natur wanderung", "volcano nature hike"],
+  ["🏜️", "wueste sahara trocken", "desert dry"],
+  ["🏝️", "insel tropen palmen", "island tropics palms"],
+  ["🐘", "safari tiere wildnis", "safari wildlife animals"],
+  ["🐠", "tauchen schnorcheln riff", "diving snorkeling reef"],
+  ["⛵", "segeln boot wassersport", "sailing boat watersports"],
+  ["🛶", "kanu kajak paddeln", "canoe kayak paddling"],
+  ["🧗", "kletter klettersteig bouldern sport via ferrata berg", "climbing bouldering sport via ferrata mountain"],
+  ["🪂", "gleitschirm fallschirm abenteuer", "paragliding parachute adventure"],
+  ["🗼", "stadt sightseeing turm", "city sightseeing tower"],
+  ["🌅", "sonnenaufgang aussicht panorama", "sunrise view panorama"],
   ["✈️", "flug flugzeug fliegen reis urlaub ferien", "flight plane fly travel trip vacation holiday"],
-  ["🧳", "koffer gepäck packen reis", "suitcase luggage baggage packing travel"],
+  ["🧳", "koffer gepäck packen packliste päckliste reis heimkehr rueckreise", "suitcase luggage baggage packing travel homecoming"],
   ["🎒", "rucksack backpack wandern tour", "backpack rucksack hiking tour"],
   ["🗺️", "karte route planung reis", "map route planning travel"],
   ["🧭", "kompass orientierung richtung", "compass direction navigation"],
@@ -42,7 +60,7 @@ const REISE = [
   ["🌍", "welt europa afrika global reis", "world europe africa global travel"],
   ["🌏", "welt asien pazifik global", "world asia pacific global"],
   ["🏨", "hotel unterkunft uebernacht pension", "hotel accommodation stay lodging"],
-  ["🏕️", "camping zelt campen natur", "camping tent outdoors"],
+  ["🏕️", "camping zelt campen natur lagerfeuer pfadi jugend schlafsack isomatte gaskocher biwak outdoor", "camping tent outdoors campfire scouts youth sleeping bag mat stove"],
   ["🏖️", "strand meer ferien sonne baden", "beach sea holiday vacation sun swim"],
   ["🏔️", "berg gebirge alpen gipfel wandern", "mountain alps summit peak hiking"],
   ["🎿", "ski skifahren skiferien skitour winter schnee piste", "ski skiing winter snow slope"],
@@ -65,6 +83,15 @@ const REISE = [
 ];
 
 const HAUSHALT = [
+  ["🔌", "strom steckdose elektro kabel adapter stecker", "power socket electric cable adapter plug"],
+  ["💧", "wasser leitung sanitaer", "water plumbing"],
+  ["🪟", "fenster putzen glas", "window glass"],
+  ["🚪", "tuer eingang schloss", "door entrance lock"],
+  ["🧯", "sicherheit feuerloescher notfall", "safety extinguisher emergency"],
+  ["🛁", "bad badezimmer dusche", "bathroom shower bath"],
+  ["🪑", "stuhl tisch moebel aufbau", "chair table furniture assembly"],
+  ["🖼️", "bild rahmen aufhaengen deko", "picture frame hanging decor"],
+  ["🧸", "spielzeug kinderzimmer", "toys nursery kids room"],
   ["🏠", "haus zuhause wohnung heim", "house home flat apartment"],
   ["🔑", "schlüssel wohnung zugang", "key access keys"],
   ["🧹", "putz reinigung saubermachen haushalt", "cleaning tidy chores housework"],
@@ -85,19 +112,46 @@ const HAUSHALT = [
 ];
 
 const EINKAUF = [
+["🧴", "pflege shampoo lotion drogerie", "care shampoo lotion toiletries"],
+  ["🧻", "papier haushaltspapier vorrat", "paper towels supplies"],
+  ["🔋", "batterie akku laden", "battery charge power"],
+  ["📎", "buero material schreibwaren", "office supplies stationery"],
+  ["👜", "tasche handtasche accessoire", "bag handbag accessory"],
+  ["🕶️", "sonnenbrille brille", "sunglasses glasses"],
+  ["⌚", "uhr armbanduhr", "watch wristwatch"],
+  ["💎", "schmuck ring wertsachen", "jewellery jewelry ring valuables"],
   ["🛒", "einkauf supermarkt migros coop laden", "shopping groceries supermarket store"],
   ["🧾", "rechnung beleg quittung dokument", "receipt invoice bill document"],
   ["💰", "geld finanzen budget sparen", "money finance budget saving"],
   ["💳", "karte zahlung kreditkarte", "card payment credit"],
   ["🏷️", "preis angebot rabatt", "price offer discount sale"],
   ["🎁", "geschenk present überraschung", "gift present surprise"],
-  ["👕", "kleidung shirt anziehen mode", "clothes shirt clothing fashion"],
+  ["👕", "kleidung hemd shirt tshirt pullover anziehen mode", "clothes shirt clothing fashion"],
   ["👟", "schuhe sneaker turnschuhe", "shoes sneakers trainers"],
   ["💄", "kosmetik schminke drogerie", "cosmetics makeup beauty"],
   ["🪥", "zahnbürste hygiene bad", "toothbrush hygiene bathroom"]
 ];
 
 const ESSEN = [
+["🥐", "gipfeli croissant fruehstueck baeckerei", "croissant breakfast pastry"],
+  ["🧈", "butter margarine", "butter margarine"],
+  ["🥚", "ei eier", "egg eggs"],
+  ["🍚", "reis beilage", "rice side"],
+  ["🍝", "pasta spaghetti italienisch", "pasta spaghetti"],
+  ["🫕", "fondue raclette kaese schweiz", "fondue raclette cheese swiss"],
+  ["🍲", "suppe eintopf warm", "soup stew warm"],
+  ["🥨", "snack brezel knabberei", "snack pretzel nibbles"],
+  ["🍪", "keks guetzli backen", "cookie biscuit baking"],
+  ["🧊", "eis kuehlen tiefkuehl gefrier", "ice cooling frozen freezer"],
+  ["🍯", "honig konfituere aufstrich", "honey jam spread"],
+  ["🌶️", "gewuerz scharf wuerzen", "spice hot seasoning"],
+  ["🧂", "salz gewuerze vorrat", "salt seasoning pantry"],
+  ["🥛", "milch getraenk molkerei rahm joghurt", "milk drink dairy cream yoghurt"],
+  ["🍵", "tee aufguss", "tea brew"],
+  ["🧃", "saft getraenk kinder", "juice drink kids"],
+  ["🥕", "rueebli karotte gemuese", "carrot vegetables"],
+  ["🍌", "banane obst", "banana fruit"],
+  ["🍇", "trauben obst beeren", "grapes fruit berries"],
   ["🍽️", "essen restaurant mahlzeit speisen", "food restaurant meal dining eat"],
   ["🍳", "koch kueche fruehstueck braten", "cooking kitchen breakfast fry"],
   ["🥘", "gericht pfanne kochen eintopf", "dish pan cooking stew"],
@@ -120,6 +174,16 @@ const ESSEN = [
 ];
 
 const ARBEIT = [
+["🖨️", "drucken drucker papier", "print printer paper"],
+  ["🗃️", "archiv ablage ordnung", "archive filing order"],
+  ["✍️", "notiz handschrift protokoll", "note handwriting minutes"],
+  ["📠", "versand post brief", "post mail letter dispatch"],
+  ["🏦", "bank konto ueberweisung", "bank account transfer"],
+  ["🧮", "steuer steuern buchhaltung rechnen", "tax accounting calculation"],
+  ["⚖️", "recht vertrag anwalt behoerde", "law contract lawyer authority"],
+  ["🛡️", "versicherung schutz police", "insurance protection policy"],
+  ["🔨", "projekt bau aufgabe", "project build task"],
+  ["🚀", "start launch neu projekt", "launch start new project"],
   ["💼", "arbeit büro job business geschäft", "work office job business"],
   ["💻", "computer laptop arbeit it", "computer laptop work it"],
   ["📱", "handy telefon mobil smartphone", "phone mobile smartphone"],
@@ -139,6 +203,28 @@ const ARBEIT = [
 ];
 
 const LEBEN = [
+["🎤", "karaoke auftritt buehne", "karaoke performance stage"],
+  ["🎭", "theater kultur auffuehrung", "theatre culture show"],
+  ["🖌️", "basteln malen hobby", "crafting painting hobby"],
+  ["🧶", "stricken handarbeit wolle", "knitting crafts wool"],
+  ["♟️", "brettspiel schach spielabend", "boardgame chess game night"],
+  ["🎲", "spiel wuerfel zufall", "game dice"],
+  ["⛪", "kirche taufe firmung", "church baptism confirmation"],
+  ["🕯️", "kerze andacht trauer", "candle memorial mourning"],
+  ["🌸", "fruehling blumen garten", "spring flowers garden"],
+  ["🍂", "herbst laub jahreszeit", "autumn fall leaves season"],
+  ["☂️", "regenschirm wetter schutz", "umbrella weather"],
+  ["👔", "anzug krawatte formell festlich", "suit tie formal smart"],
+  ["🩱", "badesachen schwimmzeug bikini", "swimwear swimsuit"],
+  ["🧢", "kappe muetze kopfbedeckung", "cap hat headwear"],
+  ["🧤", "handschuhe winter warm", "gloves winter warm"],
+  ["🧦", "socken waesche", "socks laundry"],
+  ["🪒", "rasierer koerperpflege", "razor grooming"],
+  ["🩹", "pflaster erste hilfe apotheke", "plaster first aid bandage"],
+  ["👓", "brille sehhilfe", "glasses eyewear"],
+  ["🎧", "kopfhoerer musik unterwegs", "headphones music"],
+  ["🔦", "taschenlampe stirnlampe licht notfall", "torch flashlight headlamp emergency"],
+  ["🪫", "powerbank akku unterwegs", "powerbank battery"],
   ["🎉", "party feier fest anlass", "party celebration event"],
   ["🎂", "geburtstag kuchen jubiläum", "birthday cake anniversary"],
   ["🎄", "weihnachten advent fest", "christmas advent holiday"],
@@ -163,7 +249,6 @@ const LEBEN = [
   ["🏊", "schwimm baden sport", "swimming sport pool"],
   ["🏃", "lauf jogg rennen sport", "running jogging sport"],
   ["🏋️", "fitness krafttraining gym sport", "fitness gym workout training"],
-  ["🧗", "kletter bouldern sport", "climbing bouldering sport"],
   ["🏥", "gesundheit arzt spital klinik", "health doctor hospital clinic"],
   ["💊", "medikament medizin apotheke", "medicine pills pharmacy"],
   ["🦷", "zahnarzt zähne", "dentist teeth"],
@@ -282,26 +367,99 @@ export function sucheSymbole(text) {
 
    Gibt null zurück, wenn nichts sicher genug passt. Lieber kein Symbol
    als ein falsches: ändern kann man es immer noch selbst.            */
-export function rateSymbol(titel) {
-  const worte = normal(titel).split(" ").filter(Boolean);
-  if (!worte.length) return null;
+/* Stichwörter, die zwar treffen, aber nichts aussagen. Fast jede
+   Checkliste heisst irgendwie „Liste“, „Plan“ oder „Wochenende“ —
+   trifft der Titel nur darauf, soll der Inhalt entscheiden dürfen. */
+const NICHTSSAGEND = new Set([
+  "liste", "list", "checkliste", "checklist", "zettel", "note", "notiz",
+  "plan", "planung", "planning", "aufgabe", "aufgaben", "task", "tasks",
+  "woche", "wochen", "week", "weekly", "tag", "day", "daily", "termin",
+  "kalender", "calendar", "sachen", "dinge", "things", "stuff", "neu", "new"
+]);
 
-  let besterTreffer = null, besteNote = 0;
+/* Wofür eine Gruppe steht, wenn ihre Einträge sich auf kein einzelnes
+   Zeichen einigen. Nicht jede Gruppe hat eines: „Allgemein“, „Leben“
+   und „Länder“ sind zu gemischt, als dass ein Zeichen sie träfe. */
+const LEITSYMBOL = {
+  "Reise": "🧳", "Haushalt": "🏠", "Einkauf": "🛒", "Essen": "🛒", "Arbeit": "💼"
+};
+const GRUPPE_VON = new Map(
+  GRUPPEN.flatMap(([name, liste]) => liste.map(([zeichen]) => [zeichen, name]))
+);
+
+/* Welches Symbol passt am besten zu einem Text? Zurück kommen das
+   Zeichen, die Note und das Stichwort, das den Ausschlag gab — das
+   Stichwort braucht, wer wissen will, ob der Treffer etwas aussagt. */
+function bewerte(text, mitFlaggen = true) {
+  const worte = normal(text).split(" ").filter(Boolean);
+  if (!worte.length) return [null, 0, ""];
+
+  let treffer = null, note = 0, wort = "";
   for (const [zeichen, de, en] of SYMBOLE) {
     for (const stichwort of (normal(de) + " " + normal(en)).split(" ")) {
       if (stichwort.length < 3) continue;   // trifft sonst zufällig
-      let note;
+      let n;
       if (worte.includes(stichwort)) {
-        note = stichwort.length + 2;        // ganzes Wort wiegt schwerer
+        n = stichwort.length + 2;           // ganzes Wort wiegt schwerer
       } else if (stichwort.length >= 4 && worte.some(w => w.includes(stichwort))) {
         /* Im Deutschen steckt das Stichwort oft mitten im Wort:
            Wocheneinkauf, Putzplan, Päckliste. Erst ab vier Zeichen,
            sonst fände „eis“ sich in „Reise“ wieder. */
-        note = stichwort.length;
+        n = stichwort.length;
       } else continue;
-      note += FLAGGEN.has(zeichen) ? 100 : 0;
-      if (note > besteNote) { besteNote = note; besterTreffer = zeichen; }
+      if (mitFlaggen && FLAGGEN.has(zeichen)) n += 100;
+      if (n > note) { note = n; treffer = zeichen; wort = stichwort; }
     }
   }
-  return besterTreffer;
+  return [treffer, note, wort];
+}
+
+export function rateSymbol(titel) {
+  return bewerte(titel)[0];
+}
+
+/* Dasselbe, aber der Inhalt darf mitreden.
+
+   Der Titel hat Vorrang, solange er etwas aussagt: wer „Reise nach
+   Australien“ schreibt, meint Australien, auch wenn in der Liste
+   dreimal Kleidung steht. Heisst die Checkliste dagegen nur „Liste“
+   oder „Wochenende“, stimmen die Einträge ab — „Zelt, Schlafsack,
+   Gaskocher“ weiss mehr als „Wochenende“.
+
+   Im Inhalt zählen Flaggen nicht besonders. Eine Flagge ist eine
+   Aussage über die ganze Liste, und die trifft der Titel, nicht ein
+   einzelner Eintrag: sonst machte ein „Adapter Italien“ aus einer
+   Packliste eine Italienreise.
+
+   Eine einzelne Stimme entscheidet nur bei sehr kurzen Listen. Sonst
+   bestimmte ein Wort unter dreissig das Symbol der ganzen Checkliste. */
+export function rateSymbolAusInhalt(titel, zeilen = []) {
+  const [ausTitel, , stichwort] = bewerte(titel);
+  if (ausTitel && !NICHTSSAGEND.has(stichwort)) return ausTitel;
+
+  const stimmen = new Map();
+  for (const zeile of zeilen) {
+    const [zeichen] = bewerte(zeile, false);
+    if (zeichen) stimmen.set(zeichen, (stimmen.get(zeichen) || 0) + 1);
+  }
+
+  const noetig = zeilen.length > 2 ? 2 : 1;
+  let sieger = null, meiste = 0;
+  for (const [zeichen, n] of stimmen) if (n > meiste) { meiste = n; sieger = zeichen; }
+  if (meiste >= noetig) return sieger;
+
+  /* Zweite Stufe: die Einträge treffen verschiedene Zeichen, aber
+     vielleicht dieselbe Gruppe. „Milch, Brot, Butter, Eier“ trifft vier
+     verschiedene Symbole — und ist eindeutig ein Einkauf. */
+  const nachGruppe = new Map();
+  for (const [zeichen, n] of stimmen) {
+    const g = GRUPPE_VON.get(zeichen);
+    if (LEITSYMBOL[g]) nachGruppe.set(g, (nachGruppe.get(g) || 0) + n);
+  }
+  let gruppe = null, gMeiste = 0;
+  for (const [g, n] of nachGruppe) if (n > gMeiste) { gMeiste = n; gruppe = g; }
+  if (gMeiste >= noetig) return LEITSYMBOL[gruppe];
+
+  // Der Inhalt war sich nicht einig — dann lieber doch der Titel.
+  return ausTitel;
 }

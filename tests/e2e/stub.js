@@ -192,11 +192,27 @@ export async function stubbe(page, daten = standardDaten(), opts = {}) {
         return json({ok: true});
       }
       if (name === "import-checklist") {
-        return json({data: {
-          title: "Packliste Island",
-          categories: [{title: "Kleidung", items: ["Regenhose", "Wollsocken"]}],
-          uncategorized: ["Reisepass"]
-        }});
+        const koerper = req.postDataJSON?.() || {};
+        /* Der Text „nichts“ führt zum leeren Ergebnis. Damit lässt sich
+           prüfen, dass ein leerer Import auch als solcher erscheint —
+           der Fehler, wegen dessen der PDF-Import „nicht funktioniert“
+           aussah. */
+        if (String(koerper.text || "").trim() === "nichts") {
+          return json({
+            data: {title: "Ohne Einträge", categories: [], uncategorized: []},
+            meta: {quelle: "text", anzahl: 0, abgeschnitten: false,
+                   hinweis: "Das Dokument enthält Fliesstext ohne Listenstruktur."}
+          });
+        }
+        return json({
+          data: {
+            title: "Packliste Island",
+            categories: [{title: "Kleidung", items: ["Regenhose", "Wollsocken"]}],
+            uncategorized: ["Reisepass"]
+          },
+          meta: {quelle: koerper.pdf ? "pdf" : koerper.url ? "url" : "text",
+                 anzahl: 3, abgeschnitten: false, hinweis: null}
+        });
       }
       return json({error: "Unbekannte Funktion"}, 404);
     }

@@ -101,9 +101,9 @@ gegliedert in acht Gruppen, darunter rund 55 Länderflaggen.
 müssen vorkommen. Umlaute werden zusätzlich ausgeschrieben, damit
 `oesterreich` dasselbe findet wie `Österreich`.
 
-`rateSymbol(titel)` setzt beim Anlegen einer Checkliste automatisch ein
-Symbol — nur beim Anlegen, nie über eine selbst getroffene Wahl hinweg.
-Zwei Regeln halten es ehrlich:
+`rateSymbolAusInhalt(titel, zeilen)` setzt beim Anlegen einer Checkliste
+automatisch ein Symbol — nur beim Anlegen, nie über eine selbst
+getroffene Wahl hinweg. Vier Regeln halten es ehrlich:
 
 * Ein Stichwort darf ab vier Zeichen auch mitten im Wort stehen, denn im
   Deutschen steckt es oft in einem Kompositum: Wocheneinkauf, Putzplan,
@@ -113,7 +113,39 @@ Zwei Regeln halten es ehrlich:
   Australien“ trifft `reis` und `australien` — die Flagge ist die
   genauere Antwort.
 
+* Der Titel hat Vorrang, solange er etwas aussagt. „Reise nach
+  Australien“ bleibt Australien, auch wenn die Liste voller Kleidung
+  ist. Heisst sie aber nur „Liste“, „Plan“ oder „Wochenende“, stimmen
+  die Einträge ab: „Zelt, Schlafsack, Gaskocher“ weiss mehr als
+  „Wochenende“.
+* Einigen sich die Einträge auf kein Zeichen, vielleicht auf eine
+  Gruppe: „Milch, Brot, Butter, Eier“ trifft vier verschiedene Symbole
+  und ist doch eindeutig ein Einkauf. Im Inhalt zählen Flaggen nicht
+  besonders — eine Flagge ist eine Aussage über die ganze Liste, und die
+  trifft der Titel, nicht ein einzelner „Adapter Italien“.
+
 Passt nichts, bleibt das Feld leer. Lieber kein Symbol als ein falsches.
+
+## Import
+
+`supabase/functions/import-checklist/index.ts` ist die Edge Function, die
+eine Webseite, ein Bild, eine PDF oder eingefügten Text auswertet. Sie
+läuft auf dem Server, weil der Schlüssel für die Auswertung nicht in den
+Browser gehört. Bereitstellen über die Supabase-Oberfläche oder
+`supabase functions deploy import-checklist`.
+
+Sie lag lange nur auf dem Server und in keinem Repository — niemand
+konnte sehen, was sie tut. Drei Dinge waren daran falsch:
+
+* Sie gab bei jedem Ausgang HTTP 200 zurück, auch wenn sie nichts fand.
+  Von aussen war ein leeres Ergebnis nicht von einem geglückten zu
+  unterscheiden. Jetzt sagt `meta`, wie viele Einträge herauskamen, ob
+  die Antwort abgeschnitten wurde und — wenn nichts kam — warum.
+* Sie protokollierte nichts. Jetzt steht die Diagnose im Log: Zahlen und
+  Gründe, nie der Inhalt fremder Listen.
+* `max_tokens` lag bei 2048. Eine längere Packliste wurde mitten im JSON
+  abgeschnitten; die Meldung lautete dann nur „KI-Antwort konnte nicht
+  geparst werden“.
 
 ## Globale Schalter
 

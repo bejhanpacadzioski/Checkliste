@@ -1,5 +1,5 @@
 import {defineStore} from "pinia";
-import {rateSymbol} from "../lib/icons.js";
+import {rateSymbol, rateSymbolAusInhalt} from "../lib/icons.js";
 import {supabase} from "../lib/supabase.js";
 import {useAuth} from "./auth.js";
 import {useUi} from "./ui.js";
@@ -416,7 +416,11 @@ export const useChecklists = defineStore("checklists", {
       const auth = useAuth();
       const {data: neu, error} = await supabase.from("checklists").insert({
         organization_id: auth.orgId, owner_id: auth.user.id,
-        title: titel, description: beschreibung || "", icon: icon || rateSymbol(titel),
+        title: titel, description: beschreibung || "",
+        /* Auch hier darf der Inhalt mitreden: die Zeilen des Textes
+           sind die Einträge, aus denen geraten wird. */
+        icon: icon || rateSymbolAusInhalt(titel, String(text || "").split("\n")
+          .map(z => z.trim().replace(/^-\s*/, "")).filter(Boolean)),
         archived: false
       }).select().single();
       if (error || !neu) return null;
@@ -446,12 +450,16 @@ export const useChecklists = defineStore("checklists", {
 
     /* Aus der Struktur, die der Import liefert:
        {title, categories:[{title, items:[...]}], uncategorized:[...]} */
-    async erstelleAusStruktur({titel, kategorien = [], ohne = []}) {
+    async erstelleAusStruktur({titel, kategorien = [], ohne = [], icon = null}) {
       const auth = useAuth();
       const {data: neu, error} = await supabase.from("checklists").insert({
         organization_id: auth.orgId, owner_id: auth.user.id,
         title: titel || "Importierte Checkliste", description: "", archived: false,
-        icon: rateSymbol(titel)
+        /* Beim Import ist das Symbol in der Vorschau schon gewählt —
+           dann gilt diese Wahl. Sonst aus Titel und Inhalt raten. */
+        icon: icon || rateSymbolAusInhalt(titel, [
+          ...kategorien.flatMap(k => [k.titel, ...(k.eintraege || [])]), ...ohne
+        ])
       }).select().single();
       if (error || !neu) return null;
 

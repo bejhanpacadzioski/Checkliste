@@ -54,21 +54,70 @@ console.log("\n=== Import ===");
   await page.click('button:has-text("Importieren")');
   await page.waitForTimeout(300);
   pruefe(await page.isVisible(".imp"), "Importfenster öffnet");
+  pruefe(await page.isVisible(".imp-zone"), "Ablegefläche für Dateien ist der erste Weg");
 
+  // Die Quelle liegt jetzt hinter Reitern
+  await page.click('.imp-tabs button:has-text("Webseite")');
+  await page.waitForTimeout(150);
   await page.fill('.imp input[type=url]', "https://beispiel.ch/packliste");
   await page.click('.imp button:has-text("Lesen")');
   await page.waitForTimeout(800);
   const v = await page.textContent(".imp-vorschau");
   pruefe(v.includes("Regenhose") && v.includes("Reisepass"), "Vorschau zeigt die erkannten Einträge");
   pruefe((await page.inputValue(".imp-titel")) === "Packliste Island", "Titel übernommen");
+  pruefe((await page.textContent(".imp-msg")).includes("3 Einträge erkannt"),
+    "die Meldung nennt die Zahl der Einträge");
+  pruefe((await page.textContent(".imp-symbol")).trim() === "🇮🇸",
+    "Symbol aus dem Titel geraten (Island)");
+
+  // Die Vorschau lässt sich bearbeiten
+  await page.click('.imp-eintrag:has-text("Wollsocken") .imp-weg');
+  await page.waitForTimeout(150);
+  pruefe(!(await page.textContent(".imp-vorschau")).includes("Wollsocken"),
+    "ein Eintrag lässt sich vor dem Übernehmen streichen");
+  pruefe((await page.textContent(".imp-fuss")).includes("2 Einträgen"),
+    "die Schaltfläche nennt die verbliebene Zahl");
 
   const vorher = page.__db.checklists.length;
-  await page.click('.imp button:has-text("Checkliste erstellen")');
+  await page.click('.imp button:has-text("anlegen")');
   await page.waitForTimeout(1500);
   pruefe(page.__db.checklists.length === vorher + 1, "Checkliste aus dem Import angelegt");
-  pruefe(page.__db.checklist_items.some(i => i.title === "Wollsocken"), "Einträge übernommen");
+  pruefe(page.__db.checklist_items.some(i => i.title === "Regenhose"), "Einträge übernommen");
+  pruefe(!page.__db.checklist_items.some(i => i.title === "Wollsocken"),
+    "der gestrichene Eintrag wurde nicht angelegt");
   pruefe(page.__db.checklist_items.some(i => i.title === "Reisepass" && i.category_id === null),
     "Einträge ohne Kategorie bleiben ohne Kategorie");
+  pruefe(page.__db.checklists.at(-1).icon === "🇮🇸", "das geratene Symbol wurde gespeichert");
+  pruefe(page.__jsFehler.length === 0, "keine JS-Fehler" + (page.__jsFehler[0] ? ": " + page.__jsFehler[0] : ""));
+  await page.close();
+}
+
+// ─── Import ohne Ergebnis ─────────────────────────────────────────────
+/* Der Fehler, wegen dessen der PDF-Import „nicht funktioniert“ aussah:
+   die Auswertung lieferte nichts, und die Oberfläche sagte trotzdem
+   „Vorschau erstellt — bitte prüfen“. */
+console.log("\n=== Import ohne Ergebnis ===");
+{
+  const page = await neueSeite();
+  await page.click('.nav-item:has-text("Checklisten")');
+  await page.waitForTimeout(400);
+  await page.click('button:has-text("Importieren")');
+  await page.waitForTimeout(300);
+
+  await page.click('.imp-tabs button:has-text("Text")');
+  await page.waitForTimeout(150);
+  pruefe(await page.isVisible(".imp-text"), "Text lässt sich einfügen");
+  await page.fill(".imp-text", "nichts");
+  await page.click('.imp button:has-text("Auswerten")');
+  await page.waitForTimeout(800);
+
+  const msg = await page.textContent(".imp-msg");
+  pruefe(msg.includes("kein einziger Listeneintrag"), "ein leeres Ergebnis wird als solches benannt");
+  pruefe(await page.isVisible(".imp-msg.fehler"), "und als Fehler gekennzeichnet");
+  pruefe((await page.textContent(".imp-hinweis")).includes("Fliesstext"),
+    "der Grund der Auswertung wird durchgereicht");
+  pruefe((await page.textContent(".imp-fuss")).includes("Leere Checkliste anlegen"),
+    "man darf trotzdem leer anlegen");
   pruefe(page.__jsFehler.length === 0, "keine JS-Fehler" + (page.__jsFehler[0] ? ": " + page.__jsFehler[0] : ""));
   await page.close();
 }
