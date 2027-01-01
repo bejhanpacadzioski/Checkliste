@@ -94,12 +94,41 @@ im Stylesheet.
 
 ## Symbole
 
-`src/lib/icons.js` hält 194 Zeichen als `[zeichen, deutsch, englisch]`,
-gegliedert in acht Gruppen, darunter rund 55 Länderflaggen.
+Zwei Listen mit verschiedenen Aufgaben.
 
-`sucheSymbole(text)` sucht in beiden Sprachen; alle getippten Wörter
-müssen vorkommen. Umlaute werden zusätzlich ausgeschrieben, damit
-`oesterreich` dasselbe findet wie `Österreich`.
+**`src/lib/icons.js`** hält rund 280 von Hand gepflegte Zeichen als
+`[zeichen, deutsch, englisch]`. Nur sie entscheiden, welches Symbol
+beim Anlegen geraten wird — das muss vorhersagbar bleiben und wird
+geprüft. Sie enthalten Wörter, die in keiner Unicode-Tabelle stehen:
+Migros, Päckliste, Gipfeli.
+
+**`src/lib/symbole-daten.js`** hält alle 1923 Zeichen samt sämtlicher
+270 Länderflaggen, in den neun Unicode-Gruppen. Die Datei ist erzeugt,
+nicht von Hand geschrieben — Quelle ist `emojibase-data` (Deutsch und
+Englisch). Neu erzeugen, falls Unicode nachlegt:
+
+```
+npm i emojibase-data          # in einem Arbeitsverzeichnis
+node <erzeuger>               # siehe Kommentar in symbole-daten.js
+```
+
+Die 186 KB werden erst geladen, wenn jemand die Auswahl öffnet
+(`ladeAlleSymbole()`); bis dahin zeigt sie die gepflegten. Je Gruppe
+steht zunächst ein Anriss von 56 Zeichen, sonst hingen 1900
+Schaltflächen im Baum.
+
+`sucheSymbole(text, liste)` sucht in beiden Sprachen und **bewertet**
+die Treffer, statt nur zu filtern: bei zweitausend Zeichen ist die
+Reihenfolge wichtiger als die Menge. Ein ganzes Stichwort wiegt am
+meisten, ein Wortanfang weniger, ein Fund mitten im Wort am wenigsten.
+So steht bei „reisen“ der Globus vor dem Reiskorn — „reis“ ist der
+Stamm für beides.
+
+Verglichen wird in beide Richtungen: die gepflegten Stichwörter sind
+oft Stämme, getippt wird die Vollform. Höchstens drei Zeichen Abstand,
+denn deutsche Endungen sind kurz; ohne diese Grenze fände
+„gibtsnicht“ das Stichwort „gibt“. Umlaute werden zusätzlich
+ausgeschrieben, damit `oesterreich` dasselbe findet wie `Österreich`.
 
 `rateSymbolAusInhalt(titel, zeilen)` setzt beim Anlegen einer Checkliste
 automatisch ein Symbol — nur beim Anlegen, nie über eine selbst

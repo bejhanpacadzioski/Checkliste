@@ -1,8 +1,17 @@
 /* Symbole für Checklisten und Vorlagen.
 
-   Eine feste Auswahl statt eines freien Emoji-Felds: so bleiben die
-   Karten einheitlich, und niemand setzt versehentlich ein Zeichen, das
-   auf anderen Geräten als leeres Kästchen erscheint.
+   Zwei Listen, mit verschiedenen Aufgaben:
+
+   SYMBOLE sind die von Hand gepflegten — rund 280 Zeichen mit
+   geprüften Stichwörtern. NUR sie entscheiden, welches Symbol beim
+   Anlegen geraten wird. Das Raten muss vorhersagbar bleiben und wird
+   geprüft; mit zweitausend Zeichen und maschinellen Stichwörtern wäre
+   es Glückssache.
+
+   ALLE (in symbole-daten.js, rund 1900 Zeichen samt sämtlicher
+   Länderflaggen) steht in der Auswahl zur Verfügung. Die Datei wiegt
+   186 KB und wird deshalb erst geladen, wenn jemand die Auswahl
+   öffnet — siehe ladeAlleSymbole().
 
    Jeder Eintrag ist [zeichen, deutsch, englisch]. Zwei Sprachen, weil
    man beim Tippen nicht überlegen will, in welcher man gerade denkt —
@@ -344,14 +353,50 @@ function normal(text) {
 /* Suche: alle getippten Wörter müssen vorkommen, in einer der beiden
    Sprachen. So findet „flug koffer“ nichts Unsinniges, und ein
    einzelnes „car“ führt zum Auto. */
-export function sucheSymbole(text) {
+export function sucheSymbole(text, liste = SYMBOLE) {
   const teile = normal(text).split(" ").filter(Boolean);
-  if (!teile.length) return SYMBOLE;
-  return SYMBOLE.filter(([zeichen, de, en]) => {
+  if (!teile.length) return liste;
+  const roh = String(text).trim();
+
+  /* Bewerten statt nur filtern. Bei knapp zweitausend Zeichen ist die
+     Reihenfolge wichtiger als die Menge: „reisen“ trifft auch „Reis“,
+     weil die gepflegten Stichwörter Stämme sind — der Globus soll aber
+     vor dem Reiskorn stehen. */
+  const bewertet = [];
+  for (let i = 0; i < liste.length; i++) {
+    const eintrag = liste[i];
+    const [zeichen, de, en] = eintrag;
+    if (zeichen === roh) { bewertet.push([eintrag, 1e6, i]); continue; }
+
     const heu = normal(de) + " " + normal(en);
-    return teile.every(t => heu.includes(t)) || zeichen === String(text).trim();
-  });
+    const stichworte = heu.split(" ");
+    let note = 0, alle = true;
+    for (const t of teile) {
+      let beste = 0;
+      for (const k of stichworte) {
+        if (k === t) beste = Math.max(beste, 100);
+        else if (k.startsWith(t)) beste = Math.max(beste, 50);
+        /* Die Vollform auf den Stamm zurückführen: „putzen“ soll „putz“
+           finden. Höchstens drei Zeichen Abstand, denn deutsche
+           Endungen sind kurz (-en, -te, -ende). Ohne diese Grenze fände
+           „gibtsnicht“ das Stichwort „gibt“ aus „gibt Fläschchen“. */
+        else if (k.length >= 4 && t.startsWith(k) && t.length <= k.length + 3)
+          beste = Math.max(beste, 20);
+      }
+      /* Zuletzt irgendwo im Text — das fängt Zusammensetzungen wie
+         „Fensterputzen“, wiegt aber am wenigsten. */
+      if (!beste && heu.includes(t)) beste = 5;
+      if (!beste) { alle = false; break; }
+      note += beste;
+    }
+    if (alle) bewertet.push([eintrag, note, i]);
+  }
+
+  // Gleiche Note: die Reihenfolge der Liste, also Gepflegte zuerst
+  bewertet.sort((a, b) => b[1] - a[1] || a[2] - b[2]);
+  return bewertet.map(([eintrag]) => eintrag);
 }
+
 
 /* Aus einem Titel ein Symbol raten.
 
@@ -462,4 +507,46 @@ export function rateSymbolAusInhalt(titel, zeilen = []) {
 
   // Der Inhalt war sich nicht einig — dann lieber doch der Titel.
   return ausTitel;
+}
+
+/* ── Die vollständige Auswahl ──────────────────────────────────────────
+
+   Erst bei Bedarf geladen. Die gepflegten Stichwörter werden dabei an
+   die maschinellen angehängt: sonst fände „Migros“, „Päckliste“ oder
+   „Gipfeli“ nichts mehr — diese Wörter stehen in keiner Unicode-Tabelle.
+
+   Innerhalb jeder Gruppe stehen die gepflegten Zeichen vorn. Wer die
+   Flaggen öffnet, sieht zuerst die Schweiz, Deutschland, Österreich —
+   und danach die übrigen 213 in der Reihenfolge von Unicode. */
+let geladen = null;
+
+export async function ladeAlleSymbole() {
+  if (geladen) return geladen;
+
+  const {ALLE, GRUPPENNAMEN} = await import("./symbole-daten.js");
+  const gepflegt = new Map(SYMBOLE.map(([z, de, en]) => [z, de + " " + en]));
+  const rang = new Map(SYMBOLE.map(([z], i) => [z, i]));
+
+  const liste = ALLE.map(([z, de, en, g]) => {
+    const extra = gepflegt.get(z);
+    return [z, extra ? de + " " + extra : de, en, g];
+  });
+
+  const nachGruppe = new Map();
+  for (const eintrag of liste) {
+    const name = GRUPPENNAMEN[eintrag[3]];
+    if (!name) continue;
+    if (!nachGruppe.has(name)) nachGruppe.set(name, []);
+    nachGruppe.get(name).push(eintrag);
+  }
+  for (const eintraege of nachGruppe.values()) {
+    eintraege.sort((a, b) => {
+      const ra = rang.has(a[0]) ? rang.get(a[0]) : Infinity;
+      const rb = rang.has(b[0]) ? rang.get(b[0]) : Infinity;
+      return ra - rb;   // stabil: Ungepflegte behalten die Unicode-Folge
+    });
+  }
+
+  geladen = {liste, gruppen: [...nachGruppe.entries()]};
+  return geladen;
 }
