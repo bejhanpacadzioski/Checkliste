@@ -140,23 +140,40 @@ console.log("\n=== Symbole suchen ===");
 
   const gruppen = await page.$$eval(".ip-gruppe", hs => hs.map(h => h.textContent.trim()));
   pruefe(gruppen.length >= 6, gruppen.length + " Gruppen statt einer Wand aus Zeichen");
-  pruefe(gruppen.includes("Länder"), "darunter die Länder: " + gruppen.join(" · "));
+  pruefe(gruppen.some(g => g.startsWith("Flaggen")), "darunter die Flaggen: " + gruppen.join(" · "));
+
+  // Die vollständige Liste wird nachgeladen; die Zahl steht im Kopf
+  const kopf = await page.textContent(".ip-zahl");
+  pruefe(/1\d{3} Symbole/.test(kopf), "die Zahl der Symbole steht da: " + kopf.trim());
 
   const zahl = async () => (await page.$$(".ip-raster button")).length;
-  pruefe(await zahl() > 150, "ohne Suche alle " + (await zahl()) + " Zeichen");
+  pruefe(await zahl() > 150 && await zahl() < 800,
+    "je Gruppe nur ein Anriss: " + (await zahl()) + " Schaltflächen, nicht 1900");
+  pruefe((await page.$$(".ip-mehr")).length > 0, "und ein Weg zu den übrigen");
+
+  await page.click('section:has(.ip-gruppe:text-matches("^Flaggen")) .ip-mehr');
+  await page.waitForTimeout(250);
+  pruefe(await zahl() > 400, "aufgeklappt sind es mehr: " + (await zahl()));
 
   for (const [wort, erwartet] of [["flug","✈️"], ["flight","✈️"],
                                   ["australien","🇦🇺"], ["australia","🇦🇺"],
-                                  ["oesterreich","🇦🇹"]]) {
+                                  ["oesterreich","🇦🇹"],
+                                  // die gemeldeten Lücken
+                                  ["bosnien","🇧🇦"], ["mazedonien","🇲🇰"],
+                                  ["kosovo","🇽🇰"], ["serbien","🇷🇸"],
+                                  // Stamm und Vollform
+                                  ["putzen","🧹"], ["kochen","🍳"],
+                                  // und etwas, das es vorher gar nicht gab
+                                  ["yoga","🧘"], ["saturn","🪐"]]) {
     await page.fill(".ip-suche", wort);
-    await page.waitForTimeout(350);
+    await page.waitForTimeout(300);
     const treffer = await page.$$eval(".ip-raster button", bs => bs.map(b => b.textContent.trim()));
     pruefe(treffer.includes(erwartet),
       "„" + wort + "“ findet " + erwartet + " (" + treffer.slice(0,6).join("") + ")");
   }
 
   await page.fill(".ip-suche", "gibtsnicht");
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(300);
   pruefe((await page.textContent(".ip-leer")).includes("Deutsch und Englisch"),
     "und sagt bei null Treffern, dass beide Sprachen gehen");
   pruefe(page.__jsFehler.length === 0, "keine JS-Fehler" + (page.__jsFehler[0] ? ": " + page.__jsFehler[0] : ""));

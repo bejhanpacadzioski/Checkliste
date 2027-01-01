@@ -142,3 +142,72 @@ describe("Symbol aus Titel und Inhalt", () => {
     for (const z of ["🧳", "🏠", "🛒", "💼"]) expect(vorhanden.has(z), z).toBe(true);
   });
 });
+
+/* Die vollständige Liste kommt aus einer erzeugten Datei. Geprüft wird
+   hier nicht ihr Inhalt — den verantwortet Unicode —, sondern dass sie
+   richtig zusammengesetzt wird und das Raten nicht verdirbt. */
+describe("Vollständige Symbolliste", () => {
+  it("enthält alle Länderflaggen, auch die gemeldeten", async () => {
+    const {ladeAlleSymbole, sucheSymbole} = await import("../../src/lib/icons.js");
+    const {liste} = await ladeAlleSymbole();
+    for (const [frage, zeichen] of [
+      ["bosnien", "🇧🇦"], ["mazedonien", "🇲🇰"], ["nordmazedonien", "🇲🇰"],
+      ["serbien", "🇷🇸"], ["kosovo", "🇽🇰"], ["albanien", "🇦🇱"], ["kroatien", "🇭🇷"]
+    ]) {
+      const t = sucheSymbole(frage, liste).map(([z]) => z);
+      expect(t, frage).toContain(zeichen);
+    }
+  });
+
+  it("hat keine doppelten Zeichen", async () => {
+    const {ladeAlleSymbole} = await import("../../src/lib/icons.js");
+    const {liste} = await ladeAlleSymbole();
+    const z = liste.map(([x]) => x);
+    expect(new Set(z).size).toBe(z.length);
+    expect(z.length).toBeGreaterThan(1800);
+  });
+
+  it("ordnet jedes Zeichen genau einer Gruppe zu", async () => {
+    const {ladeAlleSymbole} = await import("../../src/lib/icons.js");
+    const {liste, gruppen} = await ladeAlleSymbole();
+    const inGruppen = gruppen.flatMap(([, l]) => l.map(([z]) => z));
+    expect(inGruppen.length).toBe(liste.length);
+    expect(new Set(inGruppen).size).toBe(liste.length);
+  });
+
+  it("behält die gepflegten Stichwörter", async () => {
+    const {ladeAlleSymbole, sucheSymbole} = await import("../../src/lib/icons.js");
+    const {liste} = await ladeAlleSymbole();
+    // Diese Wörter stehen in keiner Unicode-Tabelle
+    for (const [frage, zeichen] of [
+      ["migros", "🛒"], ["päckliste", "🧳"], ["gipfeli", "🥐"], ["putzen", "🧹"]
+    ]) {
+      const t = sucheSymbole(frage, liste).map(([z]) => z);
+      expect(t, frage).toContain(zeichen);
+    }
+  });
+
+  it("stellt die gepflegten Zeichen in ihrer Gruppe voran", async () => {
+    const {ladeAlleSymbole} = await import("../../src/lib/icons.js");
+    const {gruppen} = await ladeAlleSymbole();
+    const flaggen = gruppen.find(([n]) => n === "Flaggen")[1].map(([z]) => z);
+    expect(flaggen.slice(0, 3)).toEqual(["🇨🇭", "🇩🇪", "🇦🇹"]);
+  });
+
+  it("lässt das Raten unberührt", async () => {
+    // Das Raten darf nur aus den geprüften Stichwörtern schöpfen,
+    // sonst wird es mit zweitausend Zeichen Glückssache.
+    const {ladeAlleSymbole, rateSymbol} = await import("../../src/lib/icons.js");
+    await ladeAlleSymbole();
+    expect(rateSymbol("Reise nach Australien")).toBe("🇦🇺");
+    expect(rateSymbol("Wocheneinkauf")).toBe("🛒");
+    expect(rateSymbol("Blubb")).toBeNull();
+  });
+
+  it("liefert beim zweiten Mal dasselbe Ergebnis, ohne neu zu laden", async () => {
+    const {ladeAlleSymbole} = await import("../../src/lib/icons.js");
+    const a = await ladeAlleSymbole();
+    const b = await ladeAlleSymbole();
+    expect(a).toBe(b);
+  });
+});
