@@ -84,10 +84,22 @@ async function frageKi(schluessel: string, inhalt: unknown[]): Promise<KiErgebni
 
     if (!res.ok) {
       const meldung = json?.error?.message || `HTTP ${res.status}`;
-      // Nur bei einem unbekannten Modell weiterprobieren; sonst abbrechen,
-      // damit ein Schlüssel- oder Kontingentfehler nicht verschleiert wird.
-      const modellUnbekannt = res.status === 404 ||
-        /model/i.test(meldung) && /not.?found|does not exist|invalid/i.test(meldung);
+
+      /* Nur bei einem Modellproblem weiterprobieren; sonst abbrechen,
+         damit ein Schlüssel- oder Kontingentfehler nicht verschleiert
+         wird.
+
+         Wichtig ist der 403: „Dein Konto hat keinen Zugriff auf dieses
+         Modell“ kommt nicht als 404. Fiele der Rückfall darauf nicht
+         an, wäre der Import ganz gescheitert — schlechter als vorher.
+         Ein falscher Schlüssel (401), ein erschöpftes Kontingent (429)
+         und ein Serverfehler (500) sind dagegen kein Modellproblem und
+         sollen durchschlagen. */
+      const modellUnbekannt =
+        (res.status === 404 || res.status === 403) &&
+          (/model/i.test(meldung) || /access|permission|not.?available|entitle/i.test(meldung)) ||
+        /model/i.test(meldung) &&
+          /not.?found|does not exist|invalid|not.?available|unsupported/i.test(meldung);
       console.log(JSON.stringify({ schritt: "ki", modell, ok: false, status: res.status, weiter: modellUnbekannt }));
       if (modellUnbekannt) { letzterFehler = meldung; continue; }
       throw new Error(meldung);
