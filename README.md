@@ -176,6 +176,37 @@ konnte sehen, was sie tut. Drei Dinge waren daran falsch:
   abgeschnitten; die Meldung lautete dann nur „KI-Antwort konnte nicht
   geparst werden“.
 
+## Der Zurück-Knopf
+
+Die App hat keinen Router; die Ansicht steht in einer Variable. Das ist
+für vier Ansichten in Ordnung — nur muss der Verlauf des Browsers
+mitgeführt werden, sonst verlässt der Zurück-Knopf die App.
+
+Genau das war lange der Fall: `zeige()` benutzte `history.replaceState`,
+was den Eintrag *ersetzt*, statt einen neuen anzulegen. Es entstand nie
+ein Schritt, zu dem man hätte zurückgehen können, und auf `popstate`
+hörte niemand.
+
+Die Staffelung ist dieselbe wie bei Escape — ein Dialog liegt über dem
+Detailfenster, dieses über der Seitenleiste, darunter die Ansicht.
+„Tiefe“ zählt, wie viel gerade übereinanderliegt. Daraus folgen drei
+Fälle:
+
+| Was geschieht | Was mit dem Verlauf passiert |
+|---|---|
+| Ansicht gewechselt | ein neuer Eintrag (`pushState`) |
+| etwas geöffnet | ein neuer Eintrag |
+| etwas geschlossen | **kein** neuer Eintrag, sondern `history.go(-n)` |
+
+Der dritte Fall ist der, den man leicht übersieht. Wer einen Dialog mit
+einem Knopf schliesst, darf keinen Eintrag erzeugen — sonst stünde im
+Verlauf „Dialog offen, Dialog zu“, und der Zurück-Knopf machte den eben
+geschlossenen Dialog wieder auf. Man käme nie weg.
+
+`tests/e2e/verlauf.mjs` hält alle Fälle fest, auch den, auf den es
+ankommt: ein Dialog über dem Detailfenster, wo zurück nur die oberste
+Ebene abräumen darf und nicht gleich zwei.
+
 ## Globale Schalter
 
 `global_flags` (Schlüssel/Wert) hält Einstellungen, die für alle gelten.

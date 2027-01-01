@@ -56,8 +56,14 @@ function aufEscape(e) {
   if (cl.offen) { cl.schliesse(); return; }
   if (sidebarOffen.value) sidebarOffen.value = false;
 }
-onMounted(() => document.addEventListener("keydown", aufEscape));
-onUnmounted(() => document.removeEventListener("keydown", aufEscape));
+onMounted(() => {
+  document.addEventListener("keydown", aufEscape);
+  addEventListener("popstate", aufVerlauf);
+});
+onUnmounted(() => {
+  document.removeEventListener("keydown", aufEscape);
+  removeEventListener("popstate", aufVerlauf);
+});
 
 /* Aus dem Onboarding heraus: zur Checklistenansicht wechseln und die
    neue Liste gleich aufschlagen. */
@@ -76,7 +82,82 @@ function zeige(v) {
   ansicht.value = v;
   sidebarOffen.value = false;
   try { localStorage.setItem("lastView", v); } catch { /* privater Modus */ }
-  history.replaceState({view: v}, "", "#" + v.toLowerCase());
+}
+
+/* ── Der Zurück-Knopf ──────────────────────────────────────────────────
+
+   Vorher benutzte zeige() history.replaceState: das ERSETZT den
+   Eintrag, statt einen neuen anzulegen. Es entstand also nie ein
+   Schritt, zu dem man hätte zurückgehen können, und auf popstate hörte
+   niemand. Wer eine Checkliste öffnete und dann zurück drückte, verliess
+   die App.
+
+   Die Staffelung ist dieselbe wie bei Escape: ein Dialog liegt über dem
+   Detailfenster, dieses über der Seitenleiste, und darunter liegt die
+   Ansicht. „Tiefe“ zählt, wie viel gerade übereinanderliegt.
+
+   Drei Fälle, und jeder braucht einen anderen Umgang mit dem Verlauf:
+
+     Ansicht gewechselt  → ein neuer Eintrag (pushState)
+     etwas geöffnet      → ein neuer Eintrag
+     etwas geschlossen   → KEIN neuer Eintrag, sondern zurückgehen
+
+   Der dritte Fall ist der, den man leicht übersieht. Wer einen Dialog
+   mit einem Knopf schliesst, darf keinen Eintrag erzeugen — sonst
+   stünde im Verlauf „Dialog offen, Dialog zu“, und der Zurück-Knopf
+   machte den eben geschlossenen Dialog wieder auf. */
+let ausDemVerlauf = false;       // gerade wird ein Eintrag angewandt
+
+function schnappschuss() {
+  return {
+    v: ansicht.value,
+    d: cl.offen?.id || null,
+    m: !!ui.modal,
+    s: sidebarOffen.value
+  };
+}
+const tiefe = z => (z.s ? 1 : 0) + (z.d ? 1 : 0) + (z.m ? 1 : 0);
+const gleich = (a, b) => !!a && !!b && a.v === b.v && a.d === b.d && a.m === b.m && a.s === b.s;
+
+watch(schnappschuss, neu => {
+  if (ausDemVerlauf) return;
+  const alt = history.state;
+  if (gleich(alt, neu)) return;
+
+  neu.t = tiefe(neu);
+  const ziel = "#" + String(neu.v).toLowerCase();
+
+  if (alt && alt.v === neu.v && neu.t < alt.t) {
+    /* Etwas wurde geschlossen. So viele Schritte zurück, wie Ebenen
+       weggefallen sind — aber nie weiter, als wir selbst gelegt haben,
+       sonst verliesse man die App. */
+    const schritte = Math.min(alt.t - neu.t, alt.t || 0);
+    if (schritte > 0) { history.go(-schritte); return; }
+  }
+  if (alt && alt.v === neu.v && neu.t === alt.t) history.replaceState(neu, "", ziel);
+  else history.pushState(neu, "", ziel);
+});
+
+async function aufVerlauf(e) {
+  const z = e.state;
+  if (!z || !z.v) return;        // ein fremder Eintrag, etwa von der Anmeldung
+  ausDemVerlauf = true;
+  try {
+    // Von oben nach unten abbauen, in derselben Reihenfolge wie Escape
+    if (!z.m && ui.modal) ui._antwort(null);
+    if (z.v !== ansicht.value && erlaubteAnsichten.value.includes(z.v)) {
+      ansicht.value = z.v;
+      try { localStorage.setItem("lastView", z.v); } catch { /* privater Modus */ }
+    }
+    sidebarOffen.value = !!z.s;
+    const offenJetzt = cl.offen?.id || null;
+    if (z.d !== offenJetzt) {
+      if (z.d) await cl.oeffne(z.d); else cl.schliesse();
+    }
+  } finally {
+    await nextTick();
+    ausDemVerlauf = false;
+  }
 }
 
 onMounted(async () => {
@@ -88,6 +169,9 @@ onMounted(async () => {
       let letzte = "Home";
       try { letzte = localStorage.getItem("lastView") || "Home"; } catch { /* privater Modus */ }
       zeige(letzte);
+      /* Der erste Eintrag bekommt seinen Zustand, sonst wüsste der
+         Zurück-Knopf beim ersten Mal nicht, wohin. */
+      history.replaceState({...schnappschuss(), t: 0}, "", "#" + letzte.toLowerCase());
     }
   } finally { ui.schliesseLader(); }
 });
