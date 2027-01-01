@@ -1,7 +1,7 @@
 /* Erzeugt beim Bauen — nicht von Hand ändern.
    Netz zuerst, Zwischenspeicher als Rückfall: so sieht man immer die
    neueste Fassung, hat aber bei Verbindungsabbruch noch etwas. */
-const VERSION = "6.11.0";
+const VERSION = "6.11.1";
 const CACHE = "checklists-by-bejhan-v" + VERSION;
 const FILES = ["./","./index.html","./manifest.json","./icon.svg","./assets/app.js","./assets/index.css"];
 self.addEventListener("install", e => {
