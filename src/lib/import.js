@@ -38,11 +38,17 @@ async function ruf(koerper) {
         eintraege: (c.items || []).map(String)
       })),
       ohne: (d.uncategorized || []).map(String)
-    }
+    },
+    /* Was die Auswertung über sich selbst sagt: wie viele Einträge sie
+       fand, ob die Antwort abgeschnitten wurde, und — wenn nichts
+       herauskam — warum. Ohne das sah ein leeres Ergebnis genauso aus
+       wie ein geglücktes. */
+    meta: json.meta || {}
   };
 }
 
 export const importiereVonUrl = url => ruf({url});
+export const importiereText = text => ruf({text});
 
 export async function importiereDatei(datei) {
   if (!datei) return {fehler: "Keine Datei gewählt."};
